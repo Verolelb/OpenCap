@@ -14,14 +14,14 @@ window.PAGES.webcam = async function (root, params) {
   const msg = root.querySelector('#cam-msg');
 
   try {
-    const videoOpts = { width: { ideal: 640 }, height: { ideal: 480 } };
+    const videoOpts = { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } };
     if (camId) videoOpts.deviceId = { exact: camId };
     let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: videoOpts });
     } catch (_) {
       // Saved camera is missing: fall back to the default camera.
-      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 640 }, height: { ideal: 480 } } });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } } });
     }
     video.srcObject = stream;
     await video.play();

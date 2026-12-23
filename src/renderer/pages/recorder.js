@@ -57,6 +57,7 @@ window.PAGES.recorder = async function (root, params) {
   let elapsed = 0;
   let runStart = 0;
   let drawAlive = false;
+  let drawTimer = null;
   let cdTimer = null;
 
   function fmtTime(ms) {
@@ -80,6 +81,7 @@ window.PAGES.recorder = async function (root, params) {
 
   function stopTracks() {
     drawAlive = false;
+    if (drawTimer) { clearTimeout(drawTimer); drawTimer = null; }
     try { if (canvasStream) canvasStream.getTracks().forEach((tr) => tr.stop()); } catch (_) { /* ignore */ }
     try { if (mediaStream) mediaStream.getTracks().forEach((tr) => tr.stop()); } catch (_) { /* ignore */ }
     try { if (webcamStream) webcamStream.getTracks().forEach((tr) => tr.stop()); } catch (_) { /* ignore */ }
@@ -363,7 +365,7 @@ window.PAGES.recorder = async function (root, params) {
       // Optional webcam stream, drawn over the screen frame.
       if (webcamOn && webcamRect) {
         try {
-          const camOpts = { width: { ideal: 640 }, height: { ideal: 480 } };
+          const camOpts = { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } };
           if (camId) camOpts.deviceId = { exact: camId };
           try {
             webcamStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: camOpts });
@@ -372,7 +374,7 @@ window.PAGES.recorder = async function (root, params) {
             // Saved camera is missing: fall back to the default camera.
             webcamStream = await navigator.mediaDevices.getUserMedia({
               audio: false,
-              video: { width: { ideal: 640 }, height: { ideal: 480 } }
+              video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }
             });
           }
           webcamVideo = document.createElement('video');
@@ -394,21 +396,35 @@ window.PAGES.recorder = async function (root, params) {
       canvas.height = ch;
       const ctx = canvas.getContext('2d');
       drawAlive = true;
+      // Push one frame to the recorder for each draw (instead of letting the
+      // capture sample the canvas on its own clock, which duplicated frames).
+      canvasStream = canvas.captureStream(0);
+      const canvasTrack = canvasStream.getVideoTracks()[0];
+      const pushFrame = typeof (canvasTrack && canvasTrack.requestFrame) === 'function';
+      if (!pushFrame) {
+        try { canvasTrack.stop(); } catch (_) { /* ignore */ }
+        canvasStream = canvas.captureStream(30);
+      }
+
+      // Draw at a steady 30 fps, independent of the screen frame rate. The screen
+      // capture only sends frames when the image changes, so tying the webcam to
+      // it froze the webcam on a still area.
+      const frameMs = 1000 / 30;
+      let nextDraw = performance.now() + frameMs;
       const draw = () => {
         if (!drawAlive) return;
         try {
           ctx.drawImage(video, cx, cy, cw, ch, 0, 0, cw, ch);
           drawWebcam(ctx, cw, ch);
+          if (pushFrame) canvasTrack.requestFrame();
         } catch (_) { /* ignore */ }
-        if (typeof video.requestVideoFrameCallback === 'function') {
-          video.requestVideoFrameCallback(draw);
-        } else {
-          requestAnimationFrame(draw);
-        }
+        const now = performance.now();
+        nextDraw += frameMs;
+        if (nextDraw < now - frameMs * 2) nextDraw = now + frameMs;
+        drawTimer = setTimeout(draw, Math.max(0, nextDraw - now));
       };
       draw();
 
-      canvasStream = canvas.captureStream(30);
       for (const tr of audioTracks) {
         try { canvasStream.addTrack(tr); } catch (_) { /* ignore */ }
       }
