@@ -11,10 +11,19 @@ window.PAGES.dropper = async function (root, params) {
 
   root.innerHTML = `
     <canvas class="dropper-canvas" id="dp-canvas"></canvas>
-    <div class="overlay-hint-bar">${t("<b>Pipette</b> Cliquez pour copier la couleur <span class=\"dot\"></span> Échap : annuler")}</div>
+    <div class="overlay-hint-bar">
+      <span>${t("<b>Pipette</b> Cliquez pour copier la couleur <span class=\"dot\"></span> Échap : annuler")}</span>
+      <button class="tool-close-btn" id="dp-close"><span aria-hidden="true">✕</span> ${t('Fermer')}</button>
+    </div>
   `;
 
   const cv = root.querySelector('#dp-canvas');
+  root.querySelector('#dp-close').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (done) return;
+    done = true;
+    window.opencap.send('capture:cancel');
+  });
   const ctx = cv.getContext('2d');
   const dpr = window.devicePixelRatio || 1;
   const W = window.innerWidth;

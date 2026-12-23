@@ -3,9 +3,16 @@ window.PAGES = window.PAGES || {};
 window.PAGES.measure = function (root, params) {
   root.innerHTML = `
     <canvas class="measure-canvas" id="ms-canvas"></canvas>
-    <div class="measure-hint">${t('Clic : poser un point de mesure <span style="opacity:.5">·</span> Clic droit / Échap : fermer')}</div>
+    <div class="measure-hint">
+      <span>${t('Clic : poser un point de mesure <span style="opacity:.5">·</span> Clic droit / Échap : fermer')}</span>
+      <button class="tool-close-btn" id="ms-close"><span aria-hidden="true">✕</span> ${t('Fermer')}</button>
+    </div>
   `;
   const cv = root.querySelector('#ms-canvas');
+  root.querySelector('#ms-close').addEventListener('click', (e) => {
+    e.stopPropagation();
+    window.opencap.send('win:close');
+  });
   const ctx = cv.getContext('2d');
   const dpr = window.devicePixelRatio || 1;
   const W = window.innerWidth;
@@ -176,6 +183,7 @@ window.PAGES.measure = function (root, params) {
 
   window.addEventListener('mousedown', (e) => {
     if (e.button !== 0) return;
+    if (e.target.closest('.measure-hint')) return;
     if (anchor) anchor = null;
     else anchor = { x: cursor.x, y: cursor.y };
     draw();

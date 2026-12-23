@@ -4,6 +4,7 @@ window.PAGES.magnifier = function (root, params) {
   root.innerHTML = `
     <div class="mag-root">
       <canvas class="mag-canvas" id="mag-canvas" width="240" height="240"></canvas>
+      <button class="mag-close" id="mag-close" title="${t('Fermer')}" aria-label="${t('Fermer')}">✕</button>
       <div class="mag-info">
         <div class="mag-chip" id="mag-chip"></div>
         <div class="mag-text">
@@ -117,10 +118,23 @@ window.PAGES.magnifier = function (root, params) {
     if (alive) setTimeout(loop, 110);
   }
 
+  root.querySelector('#mag-close').addEventListener('click', (e) => {
+    e.stopPropagation();
+    alive = false;
+    window.opencap.send('magnifier:close');
+  });
+
   window.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     alive = false;
     window.opencap.send('magnifier:close');
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      alive = false;
+      window.opencap.send('magnifier:close');
+    }
   });
 
   window.addEventListener('beforeunload', () => { alive = false; });

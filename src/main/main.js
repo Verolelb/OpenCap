@@ -52,6 +52,8 @@ let editorCurrentPath = null;
 let hotkeyConflicts = {};
 let magBounds = null;
 let magLastGrab = { key: '', time: 0, dataURL: '', size: null, displayId: null };
+let toolReturn = null;
+let colorPickerActive = false;
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -645,6 +647,7 @@ function displayAtCursor() {
 }
 
 function closeOverlays() {
+  colorPickerActive = false;
   closeCountdown();
   for (const w of overlayWindows) {
     if (w && !w.isDestroyed()) w.destroy();
@@ -795,6 +798,12 @@ async function runTool(tool) {
   if (tool === 'settings') return openSettings();
   if (tool === 'editor') return openEditor();
 
+  if (tool === 'magnifier' || tool === 'ruler' || tool === 'colorpicker') {
+    toolReturn = homeWindow && !homeWindow.isDestroyed() && homeWindow.isVisible() ? 'home'
+      : editorWindow && !editorWindow.isDestroyed() && editorWindow.isVisible() ? 'editor'
+      : settingsWindow && !settingsWindow.isDestroyed() && settingsWindow.isVisible() ? 'settings'
+      : null;
+  }
   const hid = closeHomeForCapture();
   if (hid) await sleep(60);
   const s = getSettings();
@@ -860,9 +869,24 @@ function closeHomeForCapture() {
   return hid;
 }
 
+// Bring back the window the user came from when a standalone tool closes.
+function restoreToolReturn() {
+  const target = toolReturn;
+  toolReturn = null;
+  if (target === 'home') showHome();
+  else if (target === 'editor' && editorWindow && !editorWindow.isDestroyed()) {
+    editorWindow.show();
+    editorWindow.focus();
+  } else if (target === 'settings' && settingsWindow && !settingsWindow.isDestroyed()) {
+    settingsWindow.show();
+    settingsWindow.focus();
+  }
+}
+
 async function startColorPicker() {
   const screens = await grabScreens();
   if (!screens.length) return;
+  colorPickerActive = true;
   pendingScreens = screens;
   overlayWindows = [];
   for (const sc of screens) {
@@ -1307,9 +1331,11 @@ function startVideoRecording(displayId, rect) {
 /* Magnifier                                                           */
 /* ------------------------------------------------------------------ */
 
-function closeMagnifier() {
+function closeMagnifier(restore) {
   if (magnifierWindow && !magnifierWindow.isDestroyed()) magnifierWindow.close();
   magnifierWindow = null;
+  if (restore) restoreToolReturn();
+  else toolReturn = null;
 }
 
 function toggleMagnifier() {
@@ -1330,7 +1356,6 @@ function toggleMagnifier() {
     movable: false,
     alwaysOnTop: true,
     skipTaskbar: true,
-    focusable: false,
     show: false,
     backgroundColor: '#0f1117',
     hasShadow: true,
@@ -1360,6 +1385,9 @@ function toggleMagnifier() {
 function positionMagnifier() {
   if (!magnifierWindow || magnifierWindow.isDestroyed() || !magBounds) return;
   const c = screen.getCursorScreenPoint();
+  // Let the user reach the close button: stay put while the pointer is over the window.
+  const b = magnifierWindow.getBounds();
+  if (c.x >= b.x && c.x <= b.x + b.width && c.y >= b.y && c.y <= b.y + b.height) return;
   const d = screen.getDisplayNearestPoint(c);
   const wa = d.workArea;
   const gap = 20;
@@ -1380,6 +1408,7 @@ function openMeasure() {
   if (measureWindow && !measureWindow.isDestroyed()) {
     measureWindow.close();
     measureWindow = null;
+    toolReturn = null;
     return;
   }
   const d = displayAtCursor();
@@ -1623,7 +1652,10 @@ function registerIpc() {
   });
   ipcMain.on('win:close', (e) => {
     const w = BrowserWindow.fromWebContents(e.sender);
-    if (w) w.close();
+    if (!w) return;
+    const isMeasure = w === measureWindow;
+    w.close();
+    if (isMeasure) restoreToolReturn();
   });
   ipcMain.on('win:hide', (e) => {
     const w = BrowserWindow.fromWebContents(e.sender);
@@ -1665,10 +1697,15 @@ function registerIpc() {
     deliverCapture(payload.dataURL, meta);
   });
 
-  ipcMain.on('capture:cancel', () => closeOverlays());
+  ipcMain.on('capture:cancel', () => {
+    const wasPicker = colorPickerActive;
+    closeOverlays();
+    if (wasPicker) restoreToolReturn();
+  });
 
   ipcMain.on('capture:colorPicked', async (_e, color) => {
     closeOverlays();
+    restoreToolReturn();
     if (color) {
       try {
         await clipboard.writeText(color);
@@ -1914,7 +1951,7 @@ function registerIpc() {
     };
   });
 
-  ipcMain.on('magnifier:close', () => closeMagnifier());
+  ipcMain.on('magnifier:close', () => closeMagnifier(true));
 }
 
 /* App lifecycle                                                       */
