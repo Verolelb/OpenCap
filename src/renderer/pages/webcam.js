@@ -1,6 +1,7 @@
 window.PAGES = window.PAGES || {};
 
-window.PAGES.webcam = async function (root) {
+window.PAGES.webcam = async function (root, params) {
+  const camId = (params && params.get('camId')) || '';
   root.innerHTML = `
     <div class="cam-wrap" id="cam-wrap">
       <video class="cam-video" id="cam-video" autoplay muted playsinline></video>
@@ -13,10 +14,15 @@ window.PAGES.webcam = async function (root) {
   const msg = root.querySelector('#cam-msg');
 
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: { width: { ideal: 640 }, height: { ideal: 480 } }
-    });
+    const videoOpts = { width: { ideal: 640 }, height: { ideal: 480 } };
+    if (camId) videoOpts.deviceId = { exact: camId };
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: videoOpts });
+    } catch (_) {
+      // Saved camera is missing: fall back to the default camera.
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 640 }, height: { ideal: 480 } } });
+    }
     video.srcObject = stream;
     await video.play();
     window.addEventListener('beforeunload', () => {

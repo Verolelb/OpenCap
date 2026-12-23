@@ -29,6 +29,8 @@ const DEFAULTS = {
   webcamPos: null,
   audioMic: true,
   audioSound: true,
+  webcamDevice: '',
+  micDevice: '',
   saveDir: '',
   delay: 0,
   fixedWidth: 400,

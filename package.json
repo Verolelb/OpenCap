@@ -1,7 +1,7 @@
 {
   "name": "opencap",
   "productName": "OpenCap",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "description": "Fast, elegant screenshot capture, annotation and screen-tool suite for Windows",
   "main": "src/main/main.js",
   "author": "Verolelb",

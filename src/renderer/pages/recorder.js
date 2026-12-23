@@ -13,6 +13,8 @@ window.PAGES.recorder = async function (root, params) {
   let webcamOn = params.get('cam') === '1';
   let micOn = params.get('mic') !== '0';
   let soundOn = params.get('sys') !== '0';
+  const camId = params.get('camId') || '';
+  const micId = params.get('micId') || '';
 
   root.innerHTML = `
     <div class="rec-root idle" id="rec-root">
@@ -324,10 +326,18 @@ window.PAGES.recorder = async function (root, params) {
         }
         if (micOn) {
           try {
-            micStream = await navigator.mediaDevices.getUserMedia({
-              audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-              video: false
-            });
+            const micOpts = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+            if (micId) micOpts.deviceId = { exact: micId };
+            try {
+              micStream = await navigator.mediaDevices.getUserMedia({ audio: micOpts, video: false });
+            } catch (_) {
+              if (!micId) throw _;
+              // Saved microphone is missing: fall back to the default microphone.
+              micStream = await navigator.mediaDevices.getUserMedia({
+                audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+                video: false
+              });
+            }
             if (micStream.getAudioTracks().length) audioSources.push(micStream);
             else { micStream = null; }
           } catch (_) {
@@ -353,10 +363,18 @@ window.PAGES.recorder = async function (root, params) {
       // Optional webcam stream, drawn over the screen frame.
       if (webcamOn && webcamRect) {
         try {
-          webcamStream = await navigator.mediaDevices.getUserMedia({
-            audio: false,
-            video: { width: { ideal: 640 }, height: { ideal: 480 } }
-          });
+          const camOpts = { width: { ideal: 640 }, height: { ideal: 480 } };
+          if (camId) camOpts.deviceId = { exact: camId };
+          try {
+            webcamStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: camOpts });
+          } catch (_) {
+            if (!camId) throw _;
+            // Saved camera is missing: fall back to the default camera.
+            webcamStream = await navigator.mediaDevices.getUserMedia({
+              audio: false,
+              video: { width: { ideal: 640 }, height: { ideal: 480 } }
+            });
+          }
           webcamVideo = document.createElement('video');
           webcamVideo.muted = true;
           webcamVideo.srcObject = webcamStream;

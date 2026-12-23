@@ -92,6 +92,22 @@ window.PAGES.settings = function (root, params) {
             </div>
           </div>
           <div class="field-row">
+            <div class="fl">${t('Source de la webcam')}<small>${t('Choisissez la caméra et le micro utilisés pour la vidéo.')}</small></div>
+            <div class="fr">
+              <select class="select" id="sel-cam-device">
+                <option value="">${t('Par défaut (Windows)')}</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="fl">${t('Source du micro')}</div>
+            <div class="fr">
+              <select class="select" id="sel-mic-device">
+                <option value="">${t('Par défaut (Windows)')}</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-row">
             <div class="fl">${t('Enregistrer le micro')}<small>${t('Ajoute votre voix au son de la vidéo.')}</small></div>
             <div class="fr">
               <label class="toggle">
@@ -169,6 +185,35 @@ window.PAGES.settings = function (root, params) {
   const $ = (sel) => root.querySelector(sel);
   let state = null;
   let recordingKey = null;
+  const deviceIds = { cam: [], mic: [] };
+
+  // List cameras and microphones, then offer them as sources for the video.
+  async function loadDevices() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    let devices = [];
+    try { devices = await navigator.mediaDevices.enumerateDevices(); } catch (_) { devices = []; }
+    const cams = devices.filter((d) => d.kind === 'videoinput');
+    const mics = devices.filter((d) => d.kind === 'audioinput');
+    // Windows hides the device names until the page gets a media permission.
+    if ((cams.length > 1 || mics.length > 1) && ![...cams, ...mics].some((d) => d.label)) {
+      try {
+        const unlock = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+        unlock.getTracks().forEach((tr) => tr.stop());
+        devices = await navigator.mediaDevices.enumerateDevices();
+      } catch (_) { /* keep the unnamed list */ }
+    }
+    const vids = devices.filter((d) => d.kind === 'videoinput');
+    const auds = devices.filter((d) => d.kind === 'audioinput');
+    deviceIds.cam = vids.map((d) => d.deviceId);
+    deviceIds.mic = auds.map((d) => d.deviceId);
+    const fill = (el, list, fallbackName) => {
+      el.innerHTML = `<option value="">${t('Par défaut (Windows)')}</option>` + list.map((d, i) =>
+        `<option value="${d.deviceId}">${(d.label || `${fallbackName} ${i + 1}`).replace(/</g, '&lt;')}</option>`).join('');
+    };
+    fill($('#sel-cam-device'), vids, t('Caméra'));
+    fill($('#sel-mic-device'), auds, t('Microphone'));
+    if (state) applyState(state);
+  }
 
   function applyState(newState) {
     if (window.I18N && newState.lang && newState.lang !== window.I18N.getLang()) {
@@ -183,6 +228,8 @@ window.PAGES.settings = function (root, params) {
     $('#sel-format').value = s.format;
     $('#sel-video-format').value = s.videoFormat === 'webm' ? 'webm' : 'mp4';
     $('#webcam-overlay').checked = !!s.webcamOverlay;
+    $('#sel-cam-device').value = deviceIds.cam.includes(s.webcamDevice) ? s.webcamDevice : '';
+    $('#sel-mic-device').value = deviceIds.mic.includes(s.micDevice) ? s.micDevice : '';
     $('#audio-mic').checked = s.audioMic !== false;
     $('#audio-sound').checked = s.audioSound !== false;
     $('#num-delay').value = s.delay;
@@ -340,6 +387,8 @@ window.PAGES.settings = function (root, params) {
     if (e.target.id === 'sel-format') await patch({ format: e.target.value });
     if (e.target.id === 'sel-video-format') await patch({ videoFormat: e.target.value });
     if (e.target.id === 'webcam-overlay') await patch({ webcamOverlay: e.target.checked });
+    if (e.target.id === 'sel-cam-device') await patch({ webcamDevice: e.target.value });
+    if (e.target.id === 'sel-mic-device') await patch({ micDevice: e.target.value });
     if (e.target.id === 'audio-mic') await patch({ audioMic: e.target.checked });
     if (e.target.id === 'audio-sound') await patch({ audioSound: e.target.checked });
     if (e.target.id === 'num-delay') await patch({ delay: Math.max(0, Math.min(10, parseInt(e.target.value, 10) || 0)) });
@@ -351,5 +400,9 @@ window.PAGES.settings = function (root, params) {
   $('#btn-close').addEventListener('click', () => window.opencap.send('win:close'));
 
   refresh();
+  loadDevices();
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+    navigator.mediaDevices.addEventListener('devicechange', loadDevices);
+  }
   window.opencap.on('state:changed', applyState);
 };

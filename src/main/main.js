@@ -1157,7 +1157,8 @@ function openWebcamPreview() {
   win.setMenuBarVisibility(false);
   win.setAlwaysOnTop(true, 'screen-saver');
   attachDebug(win, 'webcam');
-  win.loadFile(RENDERER, { query: { page: 'webcam' } });
+  const camDev = getSettings().webcamDevice || '';
+  win.loadFile(RENDERER, { query: { page: 'webcam', camId: camDev } });
   win.once('ready-to-show', () => {
     if (webcamWindow === win && !win.isDestroyed()) win.showInactive();
   });
@@ -1282,7 +1283,9 @@ function startVideoRecording(displayId, rect) {
   const cam = srec.webcamOverlay ? '1' : '0';
   const mic = srec.audioMic !== false ? '1' : '0';
   const sys = srec.audioSound !== false ? '1' : '0';
-  recorderWindow.loadFile(RENDERER, { query: { page: 'recorder', displayId: String(d.id), x: r.x, y: r.y, w: r.width, h: r.height, fmt, cam, mic, sys } });
+  const camId = srec.webcamDevice || '';
+  const micId = srec.micDevice || '';
+  recorderWindow.loadFile(RENDERER, { query: { page: 'recorder', displayId: String(d.id), x: r.x, y: r.y, w: r.width, h: r.height, fmt, cam, mic, sys, camId, micId } });
   recorderWindow.once('ready-to-show', () => {
     if (recorderWindow && !recorderWindow.isDestroyed()) {
       recorderWindow.show();
