@@ -71,7 +71,7 @@ A complete annotation editor with tabs, layers and history.
 - Closing any OpenCap window (**X**, `Alt+F4`, taskbar Close) does **not** quit the app: it keeps running in the notification area. Click the tray icon to reopen it; use **Right click → Quit** to really exit.
 - **Starts with Windows** (visible and togglable in Settings and on the home screen).
 - **Assignable global shortcuts** for every capture mode and tool (13 shortcuts).
-- **Transparent updates** from GitHub Releases: when OpenCap opens (and every 6 hours) it checks silently in the background. A small panel at the top of the home window shows **Checking for updates…** while it runs, then **OpenCap is up to date** for a few seconds. If an update exists, the panel shows the download progress, then **Restart now / Later**. The update also installs automatically the next time you close the app.
+- **Transparent updates** from GitHub Releases: when OpenCap opens (and every 6 hours) it checks silently in the background. At startup, a small panel at the top of the home window shows **Checking for updates…** while it runs, then **OpenCap is up to date** for a few seconds. If an update exists, the panel shows the download progress, then **Restart now / Later**. The update also installs automatically the next time you close the app.
 - A discreet **Buy me a coffee** link at the bottom of the home window (not shown on capture overlays).
 
 ## Download
@@ -87,7 +87,7 @@ Windows SmartScreen may show a warning because the builds are not code-signed. C
 
 ## Automatic updates
 
-The installed version checks GitHub Releases in the background when OpenCap opens (and every 6 hours). Nothing interrupts you and no window takes focus. A small panel at the top of the home window shows **Checking for updates…** while the check runs, then **OpenCap is up to date** for a few seconds, or the download progress and **Restart now / Later** once an update is ready. **Later** hides the panel for that version. The update also installs automatically the next time you close the app.
+The installed version checks GitHub Releases in the background when OpenCap opens (and every 6 hours). Nothing interrupts you and no window takes focus. At startup, a small panel at the top of the home window shows **Checking for updates…** while the check runs, then **OpenCap is up to date** for a few seconds. Later checks run silently. When an update exists, the panel shows the download progress and **Restart now / Later** once the update is ready. **Later** hides the panel for that version. The update also installs automatically the next time you close the app.
 
 You can also click **Settings → Check for updates**.
 

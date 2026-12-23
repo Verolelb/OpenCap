@@ -432,6 +432,8 @@ const UPDATE_CHECK_INTERVAL = 6 * 60 * 60 * 1000;
 const UPDATE_OPEN_MIN_GAP = 30 * 60 * 1000;
 let updateState = { status: 'idle', version: null, percent: 0, portable: false };
 let lastUpdateCheckAt = 0;
+let updateCheckQuiet = false;
+let upToDateResetTimer = null;
 
 function sendUpdateState() {
   for (const w of [homeWindow, settingsWindow]) {
@@ -449,15 +451,16 @@ function setUpdateState(patch) {
 
 // Silent check when OpenCap opens: no dialog, no focus change. A newer version
 // only shows as a small dismissible banner on the home window.
-function checkUpdatesAtOpen(force) {
+function checkUpdatesAtOpen(force, quiet) {
   if (!app.isPackaged) return;
   if (!force && Date.now() - lastUpdateCheckAt < UPDATE_OPEN_MIN_GAP) return;
   if (updateState.status === 'downloading' || updateState.status === 'downloaded') return;
   lastUpdateCheckAt = Date.now();
-  setUpdateState({ status: 'checking', version: null, percent: 0 });
+  updateCheckQuiet = !!quiet;
+  if (!quiet) setUpdateState({ status: 'checking', version: null, percent: 0 });
   autoUpdater.checkForUpdates().catch((err) => {
     debugLog('[updater] check failed', String(err && err.message ? err.message : err));
-    if (updateState.status === 'checking') setUpdateState({ status: 'idle' });
+    if (!quiet && updateState.status === 'checking') setUpdateState({ status: 'idle' });
   });
 }
 
@@ -511,12 +514,19 @@ function setupAutoUpdater() {
   });
 
   autoUpdater.on('checking-for-update', () => {
-    setUpdateState({ status: 'checking', version: null, percent: 0 });
+    if (!updateCheckQuiet) setUpdateState({ status: 'checking', version: null, percent: 0 });
   });
 
   autoUpdater.on('update-not-available', () => {
     debugLog('[updater] up to date');
+    if (updateCheckQuiet) return;
     setUpdateState({ status: 'uptodate', version: null, percent: 0 });
+    // Show the "up to date" note only once, at startup, then clear it.
+    if (upToDateResetTimer) clearTimeout(upToDateResetTimer);
+    upToDateResetTimer = setTimeout(() => {
+      upToDateResetTimer = null;
+      if (updateState.status === 'uptodate') setUpdateState({ status: 'idle' });
+    }, 3500);
   });
 
   autoUpdater.on('download-progress', (p) => {
@@ -535,9 +545,9 @@ function setupAutoUpdater() {
     if (updateState.status === 'checking' || updateState.status === 'available') setUpdateState({ status: 'idle', percent: 0 });
   });
 
-  // First silent check shortly after opening, then every 6 hours.
-  setTimeout(() => checkUpdatesAtOpen(true), 1500);
-  setInterval(() => checkUpdatesAtOpen(true), UPDATE_CHECK_INTERVAL);
+  // First check shortly after opening (shows "up to date" once), then every 6 hours quietly.
+  setTimeout(() => checkUpdatesAtOpen(true, false), 1500);
+  setInterval(() => checkUpdatesAtOpen(true, true), UPDATE_CHECK_INTERVAL);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1607,6 +1617,7 @@ function registerIpc() {
       return { message: t('La mise à jour automatique fonctionne seulement dans la version installée.') };
     }
     try {
+      updateCheckQuiet = true;
       const result = await autoUpdater.checkForUpdates();
       const latest = result && result.updateInfo ? result.updateInfo.version : null;
       if (!latest || latest === app.getVersion()) {

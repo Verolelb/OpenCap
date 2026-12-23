@@ -118,6 +118,7 @@ window.PAGES.home = function (root, params) {
   let curSettings = {};
   let updateInfo = null;
   let upToDateTimer = null;
+  let upToDateShown = false;
 
   function renderUpdate() {
     const bar = $('#update-bar');
@@ -129,6 +130,7 @@ window.PAGES.home = function (root, params) {
     const st = updateInfo && updateInfo.state;
     const packaged = !!(updateInfo && updateInfo.packaged);
 
+    if (!st || st.status !== 'uptodate') upToDateShown = false;
     if (upToDateTimer && (!st || st.status !== 'uptodate')) {
       clearTimeout(upToDateTimer);
       upToDateTimer = null;
@@ -150,6 +152,11 @@ window.PAGES.home = function (root, params) {
     ic.classList.remove('spin');
 
     if (st.status === 'uptodate') {
+      if (upToDateShown) {
+        if (!upToDateTimer) bar.hidden = true;
+        return;
+      }
+      upToDateShown = true;
       bar.hidden = false;
       textEl.textContent = t('OpenCap {v} est à jour.', { v: updateInfo.currentVersion || '' });
       actionBtn.hidden = true;
@@ -157,8 +164,7 @@ window.PAGES.home = function (root, params) {
       if (!upToDateTimer) {
         upToDateTimer = setTimeout(() => {
           upToDateTimer = null;
-          const cur = updateInfo && updateInfo.state;
-          if (cur && cur.status === 'uptodate') bar.hidden = true;
+          bar.hidden = true;
         }, 3000);
       }
       return;
