@@ -10,6 +10,7 @@ const DEFAULT_HOTKEYS = {
   freehand: 'CommandOrControl+Alt+G',
   repeat: 'CommandOrControl+Alt+R',
   video: 'CommandOrControl+Alt+V',
+  videofixed: 'CommandOrControl+Alt+Shift+V',
   colorpicker: 'CommandOrControl+Alt+C',
   magnifier: 'CommandOrControl+Alt+M',
   ruler: 'CommandOrControl+Alt+L',

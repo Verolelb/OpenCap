@@ -33,6 +33,8 @@
 ### Video recording
 - **Video** — records the screen or a region you select to a video file in the captures folder (`Video_date_time.mp4` or `.webm`).
 - After you select the area, a small control bar opens in a **ready** state. Recording starts only when you press the red **Record** button.
+- **Video in a fixed region** — a frame of fixed size (configured in Settings) that you move, then click to start. Card **Video (fixed region)** on the home window or `Ctrl + Alt + Shift + V`.
+- **Coloured frame** — the area being recorded is outlined on screen: violet before recording, red while recording, amber when paused, with its size at the top-left. The frame lets clicks pass through and is **not captured in the video** (the control bar is hidden from the capture too).
 - A **3-second countdown** (3, 2, 1) shows over the selected area, then recording begins.
 - **Pause / Resume**, **Stop and save**, or **discard** the recording from the control bar. The bar can be moved anywhere on the screen.
 - Choose the format in **Settings → Video format**: **MP4 (H.264)** (default) or **WebM (VP9)**. If MP4 is not available on the machine, OpenCap falls back to WebM automatically.
@@ -67,7 +69,7 @@ A complete annotation editor with tabs, layers and history.
 - **Lives in the notification area** (Windows 11 app icons group, the panel opened by the chevron at the bottom-right), with a full right-click menu.
 - Closing any OpenCap window (**X**, `Alt+F4`, taskbar Close) does **not** quit the app: it keeps running in the notification area. Click the tray icon to reopen it; use **Right click → Quit** to really exit.
 - **Starts with Windows** (visible and togglable in Settings and on the home screen).
-- **Assignable global shortcuts** for every capture mode and tool (12 shortcuts).
+- **Assignable global shortcuts** for every capture mode and tool (13 shortcuts).
 - **Transparent updates** from GitHub Releases: when OpenCap opens (and every 6 hours) it checks silently in the background. A small panel at the top of the home window shows **Checking for updates…** while it runs, then **OpenCap is up to date** for a few seconds. If an update exists, the panel shows the download progress, then **Restart now / Later**. The update also installs automatically the next time you close the app.
 - A discreet **Buy me a coffee** link at the bottom of the home window (not shown on capture overlays).
 
@@ -103,6 +105,7 @@ All shortcuts can be changed in **Settings → Keyboard shortcuts**.
 | Freehand | `Ctrl + Alt + G` |
 | Repeat last capture | `Ctrl + Alt + R` |
 | Record a video | `Ctrl + Alt + V` |
+| Video in a fixed region | `Ctrl + Alt + Shift + V` |
 | Color picker | `Ctrl + Alt + C` |
 | Magnifier | `Ctrl + Alt + M` |
 | Ruler / guides | `Ctrl + Alt + L` |

@@ -9,6 +9,7 @@ window.PAGES.settings = function (root, params) {
     { key: 'freehand', icon: 'freehand', label: 'Main levée' },
     { key: 'repeat', icon: 'repeat', label: 'Répéter la dernière capture' },
     { key: 'video', icon: 'video', label: 'Enregistrer une vidéo' },
+    { key: 'videofixed', icon: 'video', label: 'Vidéo en région fixe' },
     { key: 'colorpicker', icon: 'eyedropper', label: 'Pipette de couleur' },
     { key: 'magnifier', icon: 'magnifier', label: 'Loupe' },
     { key: 'ruler', icon: 'ruler', label: 'Règle / repères' },

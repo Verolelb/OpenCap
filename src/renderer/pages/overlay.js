@@ -12,7 +12,8 @@ window.PAGES.overlay = async function (root, params) {
     region: t('<b>Région</b> Glissez pour entourer la zone <span class="dot"></span> Clic simple : tout l\'écran <span class="dot"></span> Échap : annuler'),
     freehand: t('<b>Main levée</b> Dessinez une forme autour de la zone <span class="dot"></span> Échap : annuler'),
     fixed: t('<b>Région fixe</b> {fw} × {fh} px — déplacez puis cliquez <span class="dot"></span> Échap : annuler', { fw, fh }),
-    video: t('<b>Vidéo</b> Glissez pour entourer la zone à filmer <span class="dot"></span> Clic simple : tout l\'écran <span class="dot"></span> Échap : annuler')
+    video: t('<b>Vidéo</b> Glissez pour entourer la zone à filmer <span class="dot"></span> Clic simple : tout l\'écran <span class="dot"></span> Échap : annuler'),
+    videofixed: t('<b>Vidéo (région fixe)</b> {fw} × {fh} px — déplacez puis cliquez <span class="dot"></span> Échap : annuler', { fw, fh })
   };
 
   root.innerHTML = `
@@ -228,7 +229,7 @@ window.PAGES.overlay = async function (root, params) {
       if (r.w > 1 && r.h > 1) drawRectSelection(r, true);
     } else if (mode === 'freehand') {
       if (points.length >= 2) drawFreehand();
-    } else if (mode === 'fixed' && fixedRect) {
+    } else if ((mode === 'fixed' || mode === 'videofixed') && fixedRect) {
       drawRectSelection(fixedRect, true);
     }
   }
@@ -343,7 +344,7 @@ window.PAGES.overlay = async function (root, params) {
         points.push({ x: e.clientX, y: e.clientY });
         draw();
       }
-    } else if (mode === 'fixed') {
+    } else if (mode === 'fixed' || mode === 'videofixed') {
       updateFixedRect();
       draw();
     }
@@ -372,6 +373,9 @@ window.PAGES.overlay = async function (root, params) {
     if (mode === 'fixed') {
       if (!fixedRect) updateFixedRect();
       finishRegion(fixedRect);
+    } else if (mode === 'videofixed') {
+      if (!fixedRect) updateFixedRect();
+      finishVideo(fixedRect, false);
     }
   });
 
@@ -386,10 +390,12 @@ window.PAGES.overlay = async function (root, params) {
       cancel();
     } else if (e.key === 'Enter' && mode === 'fixed' && fixedRect) {
       finishRegion(fixedRect);
+    } else if (e.key === 'Enter' && mode === 'videofixed' && fixedRect) {
+      finishVideo(fixedRect, false);
     }
   });
 
-  if (mode === 'fixed') {
+  if (mode === 'fixed' || mode === 'videofixed') {
     updateFixedRect();
   }
   draw();

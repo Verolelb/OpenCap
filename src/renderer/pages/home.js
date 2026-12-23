@@ -10,7 +10,8 @@ window.PAGES.home = function (root, params) {
     { tool: 'fixed', icon: 'fixed', cls: 'c4', title: 'Région fixe', desc: 'Un cadre de taille fixe que vous déplacez.', hk: 'fixed' },
     { tool: 'freehand', icon: 'freehand', cls: 'c5', title: 'Main levée', desc: 'Dessinez une forme libre autour de la zone.', hk: 'freehand' },
     { tool: 'repeat', icon: 'repeat', cls: 'c1', title: 'Répéter', desc: 'Refait la dernière capture avec le même cadre.', hk: 'repeat' },
-    { tool: 'video', icon: 'video', cls: 'c2', title: 'Vidéo', desc: "Enregistrez l'écran ou une région en vidéo.", hk: 'video' }
+    { tool: 'video', icon: 'video', cls: 'c2', title: 'Vidéo', desc: "Enregistrez l'écran ou une région en vidéo.", hk: 'video' },
+    { tool: 'videofixed', icon: 'video', cls: 'c3', title: 'Vidéo (région fixe)', desc: 'Enregistrez un cadre de taille fixe que vous déplacez.', hk: 'videofixed' }
   ];
 
   const toolCards = [

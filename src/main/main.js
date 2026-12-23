@@ -40,6 +40,7 @@ let countdownWindow = null;
 let countdownTimer = null;
 let recorderTarget = null;
 let webcamWindow = null;
+let frameWindow = null;
 
 let overlayWindows = [];
 let pendingScreens = null;
@@ -359,6 +360,7 @@ function rebuildTrayMenu() {
     item('Main levée', 'freehand', () => runTool('freehand')),
     item('Répéter la dernière capture', 'repeat', () => runTool('repeat')),
     item('Enregistrer une vidéo', 'video', () => runTool('video')),
+    item('Vidéo en région fixe', 'videofixed', () => runTool('videofixed')),
     { type: 'separator' },
     { label: t('Éditeur d\'images'), click: () => openEditor() },
     item('Pipette de couleur', 'colorpicker', () => runTool('colorpicker')),
@@ -548,6 +550,7 @@ const TOOL_ACTIONS = {
   freehand: () => runTool('freehand'),
   repeat: () => runTool('repeat'),
   video: () => runTool('video'),
+  videofixed: () => runTool('videofixed'),
   colorpicker: () => runTool('colorpicker'),
   magnifier: () => toggleMagnifier(),
   ruler: () => runTool('ruler'),
@@ -662,7 +665,7 @@ async function startRegionLike(mode) {
   const screensPromise = grabScreens({ raw: true });
   pendingScreensPromise = screensPromise;
   screensPromise.then((list) => { pendingScreens = list; }).catch(() => { pendingScreens = []; });
-  const extra = mode === 'fixed' ? { fw: s.fixedWidth, fh: s.fixedHeight } : {};
+  const extra = (mode === 'fixed' || mode === 'videofixed') ? { fw: s.fixedWidth, fh: s.fixedHeight } : {};
   overlayWindows = [];
   for (const d of screen.getAllDisplays()) {
     const sc = { displayId: String(d.id), displayBounds: d.bounds };
@@ -834,13 +837,13 @@ async function runTool(tool) {
     return;
   }
 
-  if (tool === 'video') {
+  if (tool === 'video' || tool === 'videofixed') {
     if (recorderWindow && !recorderWindow.isDestroyed()) {
       recorderWindow.show();
       recorderWindow.focus();
       return;
     }
-    return startRegionLike('video');
+    return startRegionLike(tool);
   }
 
   if (tool === 'colorpicker') return startColorPicker();
@@ -1063,6 +1066,7 @@ function startVideoCountdown(displayId, rect, onDone) {
   });
   countdownWindow.setAlwaysOnTop(true, 'screen-saver');
   try { countdownWindow.setIgnoreMouseEvents(true); } catch (_) { /* ignore */ }
+  try { countdownWindow.setContentProtection(true); } catch (_) { /* ignore */ }
   attachDebug(countdownWindow, 'countdown');
   countdownWindow.loadFile(RENDERER, { query: { page: 'countdown' } });
   countdownWindow.once('ready-to-show', () => {
@@ -1184,6 +1188,56 @@ function webcamRectNorm() {
   };
 }
 
+/* Area frame: marks the recorded zone before and during recording.
+   Click-through and excluded from capture so it never appears in the video. */
+function closeFrame() {
+  const w = frameWindow;
+  frameWindow = null;
+  if (w && !w.isDestroyed()) w.destroy();
+}
+
+function frameState(state) {
+  const w = frameWindow;
+  if (w && !w.isDestroyed()) {
+    try { w.webContents.send('frame:state', state); } catch (_) { /* ignore */ }
+  }
+}
+
+function openFrame() {
+  closeFrame();
+  const reg = webcamRegionDip();
+  if (!reg) return;
+  const pad = 6;
+  const win = new BrowserWindow({
+    x: Math.round(reg.x - pad), y: Math.round(reg.y - pad),
+    width: Math.round(reg.w + pad * 2), height: Math.round(reg.h + pad * 2),
+    frame: false, transparent: true, backgroundColor: '#00000000',
+    resizable: false, movable: false, minimizable: false, maximizable: false,
+    fullscreenable: false, skipTaskbar: true, focusable: false, hasShadow: false,
+    alwaysOnTop: true, show: false, enableLargerThanScreen: true,
+    webPreferences: {
+      preload: PRELOAD,
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+      backgroundThrottling: false
+    }
+  });
+  frameWindow = win;
+  win.setMenuBarVisibility(false);
+  win.setAlwaysOnTop(true, 'screen-saver');
+  try { win.setIgnoreMouseEvents(true); } catch (_) { /* ignore */ }
+  try { win.setContentProtection(true); } catch (_) { /* ignore */ }
+  attachDebug(win, 'frame');
+  const pw = Math.round(recorderTarget.rect.width);
+  const ph = Math.round(recorderTarget.rect.height);
+  win.loadFile(RENDERER, { query: { page: 'frame', pad, w: pw, h: ph } });
+  win.once('ready-to-show', () => {
+    if (frameWindow === win && !win.isDestroyed()) win.showInactive();
+  });
+  win.on('closed', () => { if (frameWindow === win) frameWindow = null; });
+}
+
 function startVideoRecording(displayId, rect) {
   const d = screen.getAllDisplays().find((dd) => String(dd.id) === String(displayId)) || displayAtCursor();
   const wa = d.workArea;
@@ -1219,6 +1273,7 @@ function startVideoRecording(displayId, rect) {
   });
   recorderWindow.setMenuBarVisibility(false);
   recorderWindow.setAlwaysOnTop(true, 'screen-saver');
+  try { recorderWindow.setContentProtection(true); } catch (_) { /* ignore */ }
   applyTaskbarIdentity(recorderWindow);
   attachDebug(recorderWindow, 'recorder');
   recorderWindow.__manualShow = true;
@@ -1232,11 +1287,13 @@ function startVideoRecording(displayId, rect) {
     }
   });
   recorderWindow.on('closed', () => {
+    closeFrame();
     closeWebcamPreview();
     abortRecSession();
     recorderTarget = null;
     recorderWindow = null;
   });
+  openFrame();
   if (cam === '1') openWebcamPreview();
 }
 
@@ -1631,6 +1688,7 @@ function registerIpc() {
     closeWebcamPreview();
     startVideoCountdown(payload.displayId, payload.rect, () => {
       if (recorderWindow && !recorderWindow.isDestroyed()) recorderWindow.webContents.send('recorder:start');
+      frameState('recording');
     });
     return true;
   });
@@ -1642,6 +1700,10 @@ function registerIpc() {
     return true;
   });
   ipcMain.handle('webcam:rect', () => webcamRectNorm());
+  ipcMain.handle('video:frameState', (_e, state) => {
+    frameState(state === 'paused' ? 'paused' : state === 'recording' ? 'recording' : 'ready');
+    return true;
+  });
 
   ipcMain.handle('video:source', async (_e, displayId) => {
     const d = screen.getAllDisplays().find((dd) => String(dd.id) === String(displayId)) || displayAtCursor();

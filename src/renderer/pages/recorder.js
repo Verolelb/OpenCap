@@ -156,6 +156,7 @@ window.PAGES.recorder = async function (root, params) {
       uiState = 'paused';
       elapsed += performance.now() - runStart;
       try { recorder.pause(); } catch (_) { /* ignore */ }
+      window.opencap.invoke('video:frameState', 'paused').catch(() => {});
       rootEl.classList.add('paused');
       pauseBtn.innerHTML = icon('play');
       pauseBtn.title = t("Reprendre l'enregistrement");
@@ -166,6 +167,7 @@ window.PAGES.recorder = async function (root, params) {
       uiState = 'recording';
       runStart = performance.now();
       try { recorder.resume(); } catch (_) { /* ignore */ }
+      window.opencap.invoke('video:frameState', 'recording').catch(() => {});
       rootEl.classList.remove('paused');
       pauseBtn.innerHTML = icon('pause');
       pauseBtn.title = t('Mettre en pause');

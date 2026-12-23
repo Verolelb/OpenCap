@@ -484,6 +484,7 @@ input, select, textarea { font-family: inherit; }
 body[data-page="overlay"], body[data-page="dropper"], body[data-page="measure"], body[data-page="whiteboard"], body[data-page="magnifier"] {
   background: transparent;
 }
+html[data-page="frame"], html[data-page="frame"] body { background: transparent; }
 body[data-page="overlay"] { background: #000; }
 
 .overlay-canvas, .measure-canvas, .board-canvas, .dropper-canvas {
@@ -576,6 +577,24 @@ body[data-page="overlay"] { background: #000; }
 .rec-btn.record:disabled { opacity: 0.5; cursor: default; }
 .rec-root.idle .rec-dot { animation: none; background: #fb7185; box-shadow: 0 0 0 3px rgba(244,63,94,.18); }
 .rec-btn.cam.active { background: var(--accent-soft); border-color: rgba(129,140,248,.6); color: #a5b4fc; }
+
+/* ---------- Recorded-area frame (not captured in the video) ---------- */
+.frame-box {
+  position: absolute; border: 3px solid #818cf8; border-radius: 6px; pointer-events: none;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 0 14px rgba(99,102,241,.45);
+}
+.frame-box.recording { border-color: #fb7185; box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 0 14px rgba(244,63,94,.5); }
+.frame-box.paused { border-color: #fbbf24; box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 0 14px rgba(251,191,36,.5); }
+.frame-tag {
+  position: absolute; left: 8px; top: 8px; display: flex; align-items: center; gap: 6px;
+  padding: 3px 9px; border-radius: 999px; background: rgba(15,17,26,.9);
+  border: 1px solid rgba(255,255,255,.12); color: #eef1f8;
+  font: 600 11px "Segoe UI", sans-serif; letter-spacing: .02em; white-space: nowrap;
+}
+.frame-dot { width: 7px; height: 7px; border-radius: 50%; background: #818cf8; flex: none; }
+.frame-box.recording .frame-dot { background: #fb7185; animation: frame-pulse 1.2s ease-in-out infinite; }
+.frame-box.paused .frame-dot { background: #fbbf24; }
+@keyframes frame-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 .rec-btn.cam:disabled { opacity: 0.5; cursor: default; }
 
 /* ---------- Webcam preview window (video overlay) ---------- */
