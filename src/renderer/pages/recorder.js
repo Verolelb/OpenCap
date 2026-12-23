@@ -1,0 +1,268 @@
+window.PAGES = window.PAGES || {};
+
+window.PAGES.recorder = async function (root, params) {
+  const displayId = params.get('displayId') || '';
+  const wantFmt = (params.get('fmt') || 'mp4').toLowerCase() === 'webm' ? 'webm' : 'mp4';
+  const rect = {
+    x: Math.max(0, parseInt(params.get('x'), 10) || 0),
+    y: Math.max(0, parseInt(params.get('y'), 10) || 0),
+    width: Math.max(2, parseInt(params.get('w'), 10) || 2),
+    height: Math.max(2, parseInt(params.get('h'), 10) || 2)
+  };
+
+  root.innerHTML = `
+    <div class="rec-root idle" id="rec-root">
+      <span class="rec-dot"></span>
+      <span class="rec-time" id="rec-time">00:00</span>
+      <span class="rec-state" id="rec-state">${t('Prêt à enregistrer')}</span>
+      <button class="rec-btn record" id="rec-record" title="${t("Lancer l'enregistrement")}">${icon('record')}</button>
+      <button class="rec-btn" id="rec-pause" title="${t('Mettre en pause')}" hidden>${icon('pause')}</button>
+      <button class="rec-btn stop" id="rec-stop" title="${t('Arrêter et enregistrer')}" hidden>${icon('stop')}</button>
+      <button class="rec-btn cancel" id="rec-cancel" title="${t("Abandonner l'enregistrement")}">${icon('close')}</button>
+    </div>
+  `;
+
+  const rootEl = root.querySelector('#rec-root');
+  const timeEl = root.querySelector('#rec-time');
+  const stateEl = root.querySelector('#rec-state');
+  const recordBtn = root.querySelector('#rec-record');
+  const pauseBtn = root.querySelector('#rec-pause');
+  const stopBtn = root.querySelector('#rec-stop');
+  const cancelBtn = root.querySelector('#rec-cancel');
+
+  let uiState = 'ready'; // ready | countdown | recording | paused
+  let mediaStream = null;
+  let canvasStream = null;
+  let recorder = null;
+  let chunksChain = Promise.resolve();
+  let finishing = false;
+  let paused = false;
+  let elapsed = 0;
+  let runStart = 0;
+  let drawAlive = false;
+  let cdTimer = null;
+
+  function fmtTime(ms) {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    const p = (n) => String(n).padStart(2, '0');
+    return h > 0 ? `${h}:${p(m)}:${p(s)}` : `${p(m)}:${p(s)}`;
+  }
+
+  function currentElapsed() {
+    return elapsed + (paused ? 0 : performance.now() - runStart);
+  }
+
+  const timerId = setInterval(() => {
+    if (uiState === 'recording' || uiState === 'paused') {
+      timeEl.textContent = fmtTime(currentElapsed());
+    }
+  }, 200);
+
+  function stopTracks() {
+    drawAlive = false;
+    try { if (canvasStream) canvasStream.getTracks().forEach((tr) => tr.stop()); } catch (_) { /* ignore */ }
+    try { if (mediaStream) mediaStream.getTracks().forEach((tr) => tr.stop()); } catch (_) { /* ignore */ }
+  }
+
+  async function abort() {
+    if (finishing) return;
+    finishing = true;
+    clearInterval(timerId);
+    if (cdTimer) { clearInterval(cdTimer); cdTimer = null; }
+    try {
+      if (recorder && recorder.state !== 'inactive') {
+        recorder.onstop = null;
+        recorder.stop();
+      }
+    } catch (_) { /* ignore */ }
+    stopTracks();
+    try { await window.opencap.invoke('video:cancel'); } catch (_) { /* ignore */ }
+  }
+
+  async function save() {
+    if (finishing || !recorder) return;
+    finishing = true;
+    clearInterval(timerId);
+    const finalize = async () => {
+      try { await chunksChain; } catch (_) { /* ignore */ }
+      stopTracks();
+      try { await window.opencap.invoke('video:finish'); } catch (_) { /* ignore */ }
+    };
+    if (recorder.state === 'inactive') {
+      finalize();
+      return;
+    }
+    recorder.onstop = () => { finalize(); };
+    try {
+      recorder.stop();
+    } catch (_) {
+      finalize();
+    }
+  }
+
+  pauseBtn.addEventListener('click', () => {
+    if (finishing || !recorder) return;
+    if (!paused) {
+      paused = true;
+      uiState = 'paused';
+      elapsed += performance.now() - runStart;
+      try { recorder.pause(); } catch (_) { /* ignore */ }
+      rootEl.classList.add('paused');
+      pauseBtn.innerHTML = icon('play');
+      pauseBtn.title = t("Reprendre l'enregistrement");
+      stateEl.textContent = t('En pause');
+      timeEl.textContent = fmtTime(elapsed);
+    } else {
+      paused = false;
+      uiState = 'recording';
+      runStart = performance.now();
+      try { recorder.resume(); } catch (_) { /* ignore */ }
+      rootEl.classList.remove('paused');
+      pauseBtn.innerHTML = icon('pause');
+      pauseBtn.title = t('Mettre en pause');
+      stateEl.textContent = t('Enregistrement…');
+    }
+  });
+  stopBtn.addEventListener('click', () => save());
+  cancelBtn.addEventListener('click', () => abort());
+
+  // The user asks to start: show the 3-second countdown over the area.
+  recordBtn.addEventListener('click', async () => {
+    if (uiState !== 'ready' || finishing) return;
+    uiState = 'countdown';
+    recordBtn.disabled = true;
+    rootEl.classList.remove('idle');
+    rootEl.classList.add('counting');
+    stateEl.textContent = t('Enregistrement…');
+    let n = 3;
+    timeEl.textContent = String(n);
+    cdTimer = setInterval(() => {
+      n -= 1;
+      if (n >= 1) timeEl.textContent = String(n);
+    }, 1000);
+    try {
+      await window.opencap.invoke('video:countdown', { displayId, rect });
+    } catch (_) { /* ignore */ }
+  });
+
+  // Main sends this when the countdown is over.
+  window.opencap.on('recorder:start', () => {
+    if (uiState !== 'countdown') return;
+    if (cdTimer) { clearInterval(cdTimer); cdTimer = null; }
+    uiState = 'recording';
+    elapsed = 0;
+    paused = false;
+    runStart = performance.now();
+    rootEl.classList.remove('counting');
+    recordBtn.hidden = true;
+    pauseBtn.hidden = false;
+    stopBtn.hidden = false;
+    timeEl.textContent = '00:00';
+    stateEl.textContent = t('Enregistrement…');
+    boot();
+  });
+
+  async function boot() {
+    try {
+      const src = await window.opencap.invoke('video:source', displayId);
+      if (!src || !src.id) throw new Error('no screen source');
+
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          mandatory: {
+            chromeMediaSource: 'desktop',
+            chromeMediaSourceId: src.id,
+            maxWidth: src.size.width,
+            maxHeight: src.size.height,
+            maxFrameRate: 30
+          }
+        }
+      });
+
+      const video = document.createElement('video');
+      video.muted = true;
+      video.srcObject = mediaStream;
+      await video.play();
+      for (let i = 0; i < 120 && !video.videoWidth; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+
+      const vw = video.videoWidth || src.size.width;
+      const vh = video.videoHeight || src.size.height;
+      const kx = vw / src.size.width;
+      const ky = vh / src.size.height;
+      let cx = Math.max(0, Math.min(vw - 2, Math.round(rect.x * kx)));
+      let cy = Math.max(0, Math.min(vh - 2, Math.round(rect.y * ky)));
+      let cw = Math.min(Math.max(2, Math.round(rect.width * kx)), vw - cx);
+      let ch = Math.min(Math.max(2, Math.round(rect.height * ky)), vh - cy);
+      cw -= cw % 2;
+      ch -= ch % 2;
+      if (cw < 2) cw = 2;
+      if (ch < 2) ch = 2;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = cw;
+      canvas.height = ch;
+      const ctx = canvas.getContext('2d');
+      drawAlive = true;
+      const draw = () => {
+        if (!drawAlive) return;
+        try {
+          ctx.drawImage(video, cx, cy, cw, ch, 0, 0, cw, ch);
+        } catch (_) { /* ignore */ }
+        if (typeof video.requestVideoFrameCallback === 'function') {
+          video.requestVideoFrameCallback(draw);
+        } else {
+          requestAnimationFrame(draw);
+        }
+      };
+      draw();
+
+      canvasStream = canvas.captureStream(30);
+      const mp4Mimes = ['video/mp4;codecs=avc1', 'video/mp4'];
+      const webmMimes = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+      const supported = (list) => list.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+      let ext = wantFmt;
+      let mime = supported(ext === 'mp4' ? mp4Mimes : webmMimes);
+      if (!mime && ext === 'mp4') {
+        // MP4 is not available on this machine: fall back to WebM.
+        ext = 'webm';
+        mime = supported(webmMimes);
+      }
+      recorder = mime
+        ? new MediaRecorder(canvasStream, { mimeType: mime, videoBitsPerSecond: 5000000 })
+        : new MediaRecorder(canvasStream);
+
+      await window.opencap.invoke('video:begin', { ext });
+
+      recorder.ondataavailable = (e) => {
+        if (!e.data || !e.data.size) return;
+        const blob = e.data;
+        chunksChain = chunksChain
+          .then(async () => {
+            const buf = await blob.arrayBuffer();
+            await window.opencap.invoke('video:chunk', new Uint8Array(buf));
+          })
+          .catch(() => {});
+      };
+      recorder.onerror = () => { abort(); };
+      recorder.start(1000);
+
+      runStart = performance.now();
+    } catch (err) {
+      stateEl.textContent = t("La vidéo n'a pas pu être enregistrée.");
+      stopTracks();
+      setTimeout(() => { abort(); }, 1500);
+    }
+  }
+
+  window.addEventListener('beforeunload', () => {
+    clearInterval(timerId);
+    if (cdTimer) clearInterval(cdTimer);
+    stopTracks();
+  });
+};

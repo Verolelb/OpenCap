@@ -1,0 +1,61 @@
+{
+  "name": "opencap",
+  "productName": "OpenCap",
+  "version": "1.15.0",
+  "description": "Fast, elegant screenshot capture, annotation and screen-tool suite for Windows",
+  "main": "src/main/main.js",
+  "author": "Verolelb",
+  "license": "GPL-3.0-only",
+  "homepage": "https://github.com/Verolelb/OpenCap",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Verolelb/OpenCap.git"
+  },
+  "scripts": {
+    "start": "electron .",
+    "start:hidden": "electron . --hidden",
+    "build": "electron-builder --win nsis portable --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.opencap.app",
+    "productName": "OpenCap",
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Verolelb",
+        "repo": "OpenCap",
+        "releaseType": "release"
+      }
+    ],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "artifactName": "OpenCap-Setup-${version}.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "OpenCap"
+    },
+    "portable": {
+      "artifactName": "OpenCap-Portable-${version}.${ext}"
+    }
+  }
+}
