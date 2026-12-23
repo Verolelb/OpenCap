@@ -411,19 +411,51 @@ window.PAGES.recorder = async function (root, params) {
       // it froze the webcam on a still area.
       const frameMs = 1000 / 30;
       let nextDraw = performance.now() + frameMs;
-      const draw = () => {
+      const drawNow = () => {
         if (!drawAlive) return;
         try {
           ctx.drawImage(video, cx, cy, cw, ch, 0, 0, cw, ch);
           drawWebcam(ctx, cw, ch);
           if (pushFrame) canvasTrack.requestFrame();
         } catch (_) { /* ignore */ }
-        const now = performance.now();
-        nextDraw += frameMs;
-        if (nextDraw < now - frameMs * 2) nextDraw = now + frameMs;
-        drawTimer = setTimeout(draw, Math.max(0, nextDraw - now));
       };
-      draw();
+      // With a webcam overlay, draw once per webcam frame: each frame is pushed
+      // at the moment the camera sends it. Some cameras send fewer than 30
+      // frames per second (for example 20 fps in low light), so a fixed 30 fps
+      // grid made the webcam jump from 33 to 67 ms between pictures.
+      let camDriven = false;
+      let lastCamDraw = 0;
+      if (webcamVideo && typeof webcamVideo.requestVideoFrameCallback === 'function') {
+        const onCamFrame = () => {
+          if (!drawAlive) return;
+          lastCamDraw = performance.now();
+          drawNow();
+          try { webcamVideo.requestVideoFrameCallback(onCamFrame); } catch (_) { /* ignore */ }
+        };
+        try {
+          webcamVideo.requestVideoFrameCallback(onCamFrame);
+          camDriven = true;
+        } catch (_) { camDriven = false; }
+      }
+      if (camDriven) {
+        // Safety net: keep recording the screen if the camera stops sending frames.
+        const watchdog = () => {
+          if (!drawAlive) return;
+          if (performance.now() - lastCamDraw > 200) drawNow();
+          drawTimer = setTimeout(watchdog, 33);
+        };
+        drawTimer = setTimeout(watchdog, 33);
+      } else {
+        const draw = () => {
+          if (!drawAlive) return;
+          drawNow();
+          const now = performance.now();
+          nextDraw += frameMs;
+          if (nextDraw < now - frameMs * 2) nextDraw = now + frameMs;
+          drawTimer = setTimeout(draw, Math.max(0, nextDraw - now));
+        };
+        draw();
+      }
 
       for (const tr of audioTracks) {
         try { canvasStream.addTrack(tr); } catch (_) { /* ignore */ }
