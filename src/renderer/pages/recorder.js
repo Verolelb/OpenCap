@@ -394,6 +394,9 @@ window.PAGES.recorder = async function (root, params) {
       const canvas = document.createElement('canvas');
       canvas.width = cw;
       canvas.height = ch;
+      // Keep the canvas in the page (off screen) so Chromium draws it with the GPU.
+      canvas.style.cssText = 'position:absolute;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+      document.body.appendChild(canvas);
       const ctx = canvas.getContext('2d');
       drawAlive = true;
       // Let the browser capture the canvas by itself: it sends a frame each
@@ -402,66 +405,42 @@ window.PAGES.recorder = async function (root, params) {
       // which cut the video off while the sound kept going.
       canvasStream = canvas.captureStream(30);
 
-      // Draw at a steady 30 fps, independent of the screen frame rate. The screen
-      // capture only sends frames when the image changes, so tying the webcam to
-      // it froze the webcam on a still area.
-      const frameMs = 1000 / 30;
+      // Draw on a fixed clock, slightly faster than the 30 fps capture clock
+      // (about 35 draws per second). Like a screen recorder (OBS, for example),
+      // the video keeps its own 30 fps rate: the screen and the webcam are both
+      // placed at that rate, using the newest picture of each source. The webcam
+      // no longer drives the loop: a camera that sends fewer frames (20 fps or
+      // less in low light) used to slow the whole recording to the camera rate,
+      // and the screen then stuttered. Drawing a bit faster than the capture
+      // makes sure each captured frame shows a fresh picture, so the video file
+      // keeps a steady 30 fps.
+      const frameMs = 1000 / 35;
       let nextDraw = performance.now() + frameMs;
       let tick = 0;
       // Change 2 pixels in the bottom-right corner so the capture still sees a
       // new picture when nothing moves (still screen or stopped camera).
       const nudge = () => {
         tick++;
-        ctx.save();
         ctx.fillStyle = tick % 2 ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)';
         ctx.fillRect(cw - 2, ch - 2, 2, 2);
-        ctx.restore();
       };
-      const drawNow = (force) => {
+      const drawNow = () => {
         if (!drawAlive) return;
         try {
           ctx.drawImage(video, cx, cy, cw, ch, 0, 0, cw, ch);
           drawWebcam(ctx, cw, ch);
-          if (force) nudge();
+          nudge();
         } catch (_) { /* ignore */ }
       };
-      // With a webcam overlay, draw once per webcam frame: the picture then
-      // follows the camera cadence. Some cameras send fewer than 30 frames per
-      // second (for example 20 fps in low light), so a fixed 30 fps grid made
-      // the webcam jump from 33 to 67 ms between pictures.
-      let camDriven = false;
-      let lastCamDraw = 0;
-      if (webcamVideo && typeof webcamVideo.requestVideoFrameCallback === 'function') {
-        const onCamFrame = () => {
-          if (!drawAlive) return;
-          lastCamDraw = performance.now();
-          drawNow(false);
-          try { webcamVideo.requestVideoFrameCallback(onCamFrame); } catch (_) { /* ignore */ }
-        };
-        try {
-          webcamVideo.requestVideoFrameCallback(onCamFrame);
-          camDriven = true;
-        } catch (_) { camDriven = false; }
-      }
-      if (camDriven) {
-        // Safety net: keep recording the screen if the camera stops sending frames.
-        const watchdog = () => {
-          if (!drawAlive) return;
-          if (performance.now() - lastCamDraw > 200) drawNow(true);
-          drawTimer = setTimeout(watchdog, 33);
-        };
-        drawTimer = setTimeout(watchdog, 33);
-      } else {
-        const draw = () => {
-          if (!drawAlive) return;
-          drawNow(true);
-          const now = performance.now();
-          nextDraw += frameMs;
-          if (nextDraw < now - frameMs * 2) nextDraw = now + frameMs;
-          drawTimer = setTimeout(draw, Math.max(0, nextDraw - now));
-        };
-        draw();
-      }
+      const draw = () => {
+        if (!drawAlive) return;
+        drawNow();
+        const now = performance.now();
+        nextDraw += frameMs;
+        if (nextDraw < now - frameMs * 2) nextDraw = now + frameMs;
+        drawTimer = setTimeout(draw, Math.max(0, nextDraw - now));
+      };
+      draw();
 
       for (const tr of audioTracks) {
         try { canvasStream.addTrack(tr); } catch (_) { /* ignore */ }
