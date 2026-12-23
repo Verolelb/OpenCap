@@ -27,6 +27,8 @@ const DEFAULTS = {
   videoFormat: 'mp4', // mp4 | webm
   webcamOverlay: false,
   webcamPos: null,
+  audioMic: true,
+  audioSound: true,
   saveDir: '',
   delay: 0,
   fixedWidth: 400,

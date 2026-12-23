@@ -11,12 +11,16 @@ window.PAGES.recorder = async function (root, params) {
   };
 
   let webcamOn = params.get('cam') === '1';
+  let micOn = params.get('mic') !== '0';
+  let soundOn = params.get('sys') !== '0';
 
   root.innerHTML = `
     <div class="rec-root idle" id="rec-root">
       <span class="rec-dot"></span>
       <span class="rec-time" id="rec-time">00:00</span>
       <span class="rec-state" id="rec-state">${t('Prêt à enregistrer')}</span>
+      <button class="rec-btn audio${micOn ? ' active' : ''}" id="rec-mic" title="${t('Enregistrer le micro')}">${icon('mic')}</button>
+      <button class="rec-btn audio${soundOn ? ' active' : ''}" id="rec-sound" title="${t("Enregistrer le son de l'ordinateur")}">${icon('sound')}</button>
       <button class="rec-btn cam${webcamOn ? ' active' : ''}" id="rec-cam" title="${t('Superposer la webcam')}">${icon('webcam')}</button>
       <button class="rec-btn record" id="rec-record" title="${t("Lancer l'enregistrement")}">${icon('record')}</button>
       <button class="rec-btn" id="rec-pause" title="${t('Mettre en pause')}" hidden>${icon('pause')}</button>
@@ -28,6 +32,8 @@ window.PAGES.recorder = async function (root, params) {
   const rootEl = root.querySelector('#rec-root');
   const timeEl = root.querySelector('#rec-time');
   const stateEl = root.querySelector('#rec-state');
+  const micBtn = root.querySelector('#rec-mic');
+  const soundBtn = root.querySelector('#rec-sound');
   const camBtn = root.querySelector('#rec-cam');
   const recordBtn = root.querySelector('#rec-record');
   const pauseBtn = root.querySelector('#rec-pause');
@@ -38,6 +44,8 @@ window.PAGES.recorder = async function (root, params) {
   let webcamRect = null;
   let webcamStream = null;
   let webcamVideo = null;
+  let micStream = null;
+  let audioCtx = null;
   let mediaStream = null;
   let canvasStream = null;
   let recorder = null;
@@ -73,6 +81,8 @@ window.PAGES.recorder = async function (root, params) {
     try { if (canvasStream) canvasStream.getTracks().forEach((tr) => tr.stop()); } catch (_) { /* ignore */ }
     try { if (mediaStream) mediaStream.getTracks().forEach((tr) => tr.stop()); } catch (_) { /* ignore */ }
     try { if (webcamStream) webcamStream.getTracks().forEach((tr) => tr.stop()); } catch (_) { /* ignore */ }
+    try { if (micStream) micStream.getTracks().forEach((tr) => tr.stop()); } catch (_) { /* ignore */ }
+    try { if (audioCtx) { audioCtx.close(); audioCtx = null; } } catch (_) { /* ignore */ }
   }
 
   function roundRectPath(c, x, y, w, h, r) {
@@ -177,6 +187,18 @@ window.PAGES.recorder = async function (root, params) {
   stopBtn.addEventListener('click', () => save());
   cancelBtn.addEventListener('click', () => abort());
 
+  micBtn.addEventListener('click', () => {
+    if (uiState !== 'ready' || finishing) return;
+    micOn = !micOn;
+    micBtn.classList.toggle('active', micOn);
+  });
+
+  soundBtn.addEventListener('click', () => {
+    if (uiState !== 'ready' || finishing) return;
+    soundOn = !soundOn;
+    soundBtn.classList.toggle('active', soundOn);
+  });
+
   camBtn.addEventListener('click', async () => {
     if (uiState !== 'ready' || finishing) return;
     if (!webcamOn) {
@@ -198,6 +220,8 @@ window.PAGES.recorder = async function (root, params) {
     uiState = 'countdown';
     recordBtn.disabled = true;
     camBtn.disabled = true;
+    micBtn.disabled = true;
+    soundBtn.disabled = true;
     // Remember where the webcam preview sits, then hide it so it is not captured.
     if (webcamOn) {
       try {
@@ -229,6 +253,8 @@ window.PAGES.recorder = async function (root, params) {
     runStart = performance.now();
     rootEl.classList.remove('counting');
     camBtn.hidden = true;
+    micBtn.hidden = true;
+    soundBtn.hidden = true;
     recordBtn.hidden = true;
     pauseBtn.hidden = false;
     stopBtn.hidden = false;
@@ -242,18 +268,30 @@ window.PAGES.recorder = async function (root, params) {
       const src = await window.opencap.invoke('video:source', displayId);
       if (!src || !src.id) throw new Error('no screen source');
 
-      mediaStream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: {
-          mandatory: {
-            chromeMediaSource: 'desktop',
-            chromeMediaSourceId: src.id,
-            maxWidth: src.size.width,
-            maxHeight: src.size.height,
-            maxFrameRate: 30
-          }
+      const videoConstraints = {
+        mandatory: {
+          chromeMediaSource: 'desktop',
+          chromeMediaSourceId: src.id,
+          maxWidth: src.size.width,
+          maxHeight: src.size.height,
+          maxFrameRate: 30
         }
-      });
+      };
+      // Computer sound (Windows loopback): captured together with the screen.
+      mediaStream = null;
+      if (soundOn) {
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            audio: { mandatory: { chromeMediaSource: 'desktop' } },
+            video: videoConstraints
+          });
+        } catch (_) {
+          mediaStream = null;
+        }
+      }
+      if (!mediaStream) {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: videoConstraints });
+      }
 
       const video = document.createElement('video');
       video.muted = true;
@@ -275,6 +313,42 @@ window.PAGES.recorder = async function (root, params) {
       ch -= ch % 2;
       if (cw < 2) cw = 2;
       if (ch < 2) ch = 2;
+
+      // Optional audio: microphone (voice) and computer sound, mixed together.
+      const audioTracks = [];
+      try {
+        const audioSources = [];
+        if (soundOn) {
+          const sysTrack = mediaStream.getAudioTracks()[0];
+          if (sysTrack) audioSources.push(new MediaStream([sysTrack]));
+        }
+        if (micOn) {
+          try {
+            micStream = await navigator.mediaDevices.getUserMedia({
+              audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+              video: false
+            });
+            if (micStream.getAudioTracks().length) audioSources.push(micStream);
+            else { micStream = null; }
+          } catch (_) {
+            micStream = null;
+          }
+        }
+        if (audioSources.length) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+          try { await audioCtx.resume(); } catch (_) { /* ignore */ }
+          const dest = audioCtx.createMediaStreamDestination();
+          for (const st of audioSources) {
+            const node = audioCtx.createMediaStreamSource(st);
+            const gain = audioCtx.createGain();
+            gain.gain.value = 1;
+            node.connect(gain);
+            gain.connect(dest);
+          }
+          dest.stream.getAudioTracks().forEach((tr) => audioTracks.push(tr));
+        }
+      } catch (_) { /* record video only if audio fails */ }
 
       // Optional webcam stream, drawn over the screen frame.
       if (webcamOn && webcamRect) {
@@ -317,8 +391,16 @@ window.PAGES.recorder = async function (root, params) {
       draw();
 
       canvasStream = canvas.captureStream(30);
-      const mp4Mimes = ['video/mp4;codecs=avc1', 'video/mp4'];
-      const webmMimes = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+      for (const tr of audioTracks) {
+        try { canvasStream.addTrack(tr); } catch (_) { /* ignore */ }
+      }
+      const hasAudio = audioTracks.length > 0;
+      const mp4Mimes = hasAudio
+        ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4']
+        : ['video/mp4;codecs=avc1', 'video/mp4'];
+      const webmMimes = hasAudio
+        ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+        : ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
       const supported = (list) => list.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
       let ext = wantFmt;
       let mime = supported(ext === 'mp4' ? mp4Mimes : webmMimes);

@@ -1241,7 +1241,7 @@ function openFrame() {
 function startVideoRecording(displayId, rect) {
   const d = screen.getAllDisplays().find((dd) => String(dd.id) === String(displayId)) || displayAtCursor();
   const wa = d.workArea;
-  const barW = 434;
+  const barW = 518;
   const barH = 56;
   const x = Math.round(wa.x + (wa.width - barW) / 2);
   const y = Math.round(wa.y + 16);
@@ -1278,8 +1278,11 @@ function startVideoRecording(displayId, rect) {
   attachDebug(recorderWindow, 'recorder');
   recorderWindow.__manualShow = true;
   const fmt = getSettings().videoFormat === 'webm' ? 'webm' : 'mp4';
-  const cam = getSettings().webcamOverlay ? '1' : '0';
-  recorderWindow.loadFile(RENDERER, { query: { page: 'recorder', displayId: String(d.id), x: r.x, y: r.y, w: r.width, h: r.height, fmt, cam } });
+  const srec = getSettings();
+  const cam = srec.webcamOverlay ? '1' : '0';
+  const mic = srec.audioMic !== false ? '1' : '0';
+  const sys = srec.audioSound !== false ? '1' : '0';
+  recorderWindow.loadFile(RENDERER, { query: { page: 'recorder', displayId: String(d.id), x: r.x, y: r.y, w: r.width, h: r.height, fmt, cam, mic, sys } });
   recorderWindow.once('ready-to-show', () => {
     if (recorderWindow && !recorderWindow.isDestroyed()) {
       recorderWindow.show();

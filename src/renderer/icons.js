@@ -34,6 +34,8 @@
     download: wrap('<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/>'),
     record: wrap('<circle cx="12" cy="12" r="7" fill="currentColor" stroke="none"/>'),
     webcam: wrap('<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="11" r="2.6"/><path d="M7.5 17a4.5 4.5 0 0 1 9 0"/>'),
+    mic: wrap('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3M9 21h6"/>'),
+    sound: wrap('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/>'),
     pause: wrap('<rect x="7" y="5" width="3.5" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="3.5" height="14" rx="1" fill="currentColor" stroke="none"/>'),
     play: wrap('<path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/>'),
     stop: wrap('<rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" stroke="none"/>'),

@@ -576,7 +576,7 @@ body[data-page="overlay"] { background: #000; }
 .rec-btn.record:hover { background: rgba(244,63,94,.32); }
 .rec-btn.record:disabled { opacity: 0.5; cursor: default; }
 .rec-root.idle .rec-dot { animation: none; background: #fb7185; box-shadow: 0 0 0 3px rgba(244,63,94,.18); }
-.rec-btn.cam.active { background: var(--accent-soft); border-color: rgba(129,140,248,.6); color: #a5b4fc; }
+.rec-btn.cam.active, .rec-btn.audio.active { background: var(--accent-soft); border-color: rgba(129,140,248,.6); color: #a5b4fc; }
 
 /* ---------- Recorded-area frame (not captured in the video) ---------- */
 .frame-box {
@@ -595,7 +595,7 @@ body[data-page="overlay"] { background: #000; }
 .frame-box.recording .frame-dot { background: #fb7185; animation: frame-pulse 1.2s ease-in-out infinite; }
 .frame-box.paused .frame-dot { background: #fbbf24; }
 @keyframes frame-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
-.rec-btn.cam:disabled { opacity: 0.5; cursor: default; }
+.rec-btn.cam:disabled, .rec-btn.audio:disabled { opacity: 0.5; cursor: default; }
 
 /* ---------- Webcam preview window (video overlay) ---------- */
 .cam-wrap {

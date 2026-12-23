@@ -92,6 +92,24 @@ window.PAGES.settings = function (root, params) {
             </div>
           </div>
           <div class="field-row">
+            <div class="fl">${t('Enregistrer le micro')}<small>${t('Ajoute votre voix au son de la vidéo.')}</small></div>
+            <div class="fr">
+              <label class="toggle">
+                <input type="checkbox" id="audio-mic" />
+                <span class="track"></span>
+              </label>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="fl">${t("Enregistrer le son de l'ordinateur")}<small>${t('Ajoute le son qui sort de vos haut-parleurs (navigateur, musique, applications).')}</small></div>
+            <div class="fr">
+              <label class="toggle">
+                <input type="checkbox" id="audio-sound" />
+                <span class="track"></span>
+              </label>
+            </div>
+          </div>
+          <div class="field-row">
             <div class="fl">${t('Dossier des captures')}<small>${t('Les fichiers sont nommés Capture_date_heure.')}</small></div>
             <div class="fr">
               <div class="path-display" id="save-dir"></div>
@@ -165,6 +183,8 @@ window.PAGES.settings = function (root, params) {
     $('#sel-format').value = s.format;
     $('#sel-video-format').value = s.videoFormat === 'webm' ? 'webm' : 'mp4';
     $('#webcam-overlay').checked = !!s.webcamOverlay;
+    $('#audio-mic').checked = s.audioMic !== false;
+    $('#audio-sound').checked = s.audioSound !== false;
     $('#num-delay').value = s.delay;
     $('#num-fw').value = s.fixedWidth;
     $('#num-fh').value = s.fixedHeight;
@@ -320,6 +340,8 @@ window.PAGES.settings = function (root, params) {
     if (e.target.id === 'sel-format') await patch({ format: e.target.value });
     if (e.target.id === 'sel-video-format') await patch({ videoFormat: e.target.value });
     if (e.target.id === 'webcam-overlay') await patch({ webcamOverlay: e.target.checked });
+    if (e.target.id === 'audio-mic') await patch({ audioMic: e.target.checked });
+    if (e.target.id === 'audio-sound') await patch({ audioSound: e.target.checked });
     if (e.target.id === 'num-delay') await patch({ delay: Math.max(0, Math.min(10, parseInt(e.target.value, 10) || 0)) });
     if (e.target.id === 'num-fw') await patch({ fixedWidth: Math.max(20, parseInt(e.target.value, 10) || 400) });
     if (e.target.id === 'num-fh') await patch({ fixedHeight: Math.max(20, parseInt(e.target.value, 10) || 300) });
