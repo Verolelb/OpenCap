@@ -139,6 +139,7 @@ window.PAGES.recorder = async function (root, params) {
       }
     } catch (_) { /* ignore */ }
     stopTracks();
+    try { await window.opencap.invoke('webcam:movable', true); } catch (_) { /* ignore */ }
     try { await window.opencap.invoke('video:cancel'); } catch (_) { /* ignore */ }
   }
 
@@ -226,13 +227,16 @@ window.PAGES.recorder = async function (root, params) {
     camBtn.disabled = true;
     micBtn.disabled = true;
     soundBtn.disabled = true;
-    // Remember where the webcam preview sits, then hide it so it is not captured.
+    // Remember where the webcam preview sits. The preview stays on screen during
+    // recording: it is excluded from the screen capture, and the recorder draws
+    // its own copy of the webcam at this position in the video.
     if (webcamOn) {
       try {
         webcamRect = await window.opencap.invoke('webcam:rect');
-        await window.opencap.invoke('webcam:close');
       } catch (_) { webcamRect = null; }
     }
+    // Lock the preview in place while recording so the video matches it.
+    try { await window.opencap.invoke('webcam:movable', false); } catch (_) { /* ignore */ }
     rootEl.classList.remove('idle');
     rootEl.classList.add('counting');
     stateEl.textContent = t('Enregistrement…');

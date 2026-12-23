@@ -1190,6 +1190,10 @@ function openWebcamPreview() {
   webcamWindow = win;
   win.setMenuBarVisibility(false);
   win.setAlwaysOnTop(true, 'screen-saver');
+  // The preview stays on screen during recording. Exclude it from the screen
+  // capture so it is not recorded a second time: the webcam is added to the
+  // video by the recorder itself, at this window's position and size.
+  try { win.setContentProtection(true); } catch (_) { /* ignore */ }
   attachDebug(win, 'webcam');
   const camDev = getSettings().webcamDevice || '';
   win.loadFile(RENDERER, { query: { page: 'webcam', camId: camDev } });
@@ -1739,7 +1743,6 @@ function registerIpc() {
   // countdown over the area, then tell the recorder to start.
   ipcMain.handle('video:countdown', (_e, payload) => {
     if (!payload || !payload.rect) return false;
-    closeWebcamPreview();
     startVideoCountdown(payload.displayId, payload.rect, () => {
       if (recorderWindow && !recorderWindow.isDestroyed()) recorderWindow.webContents.send('recorder:start');
       frameState('recording');
@@ -1754,6 +1757,10 @@ function registerIpc() {
     return true;
   });
   ipcMain.handle('webcam:rect', () => webcamRectNorm());
+  ipcMain.handle('webcam:movable', (_e, on) => {
+    if (webcamWindow && !webcamWindow.isDestroyed()) webcamWindow.setMovable(!!on);
+    return true;
+  });
   ipcMain.handle('video:frameState', (_e, state) => {
     frameState(state === 'paused' ? 'paused' : state === 'recording' ? 'recording' : 'ready');
     return true;
