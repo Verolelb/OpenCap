@@ -38,6 +38,8 @@ let recorderWindow = null;
 let recSession = null;
 let countdownWindow = null;
 let countdownTimer = null;
+let recorderTarget = null;
+let webcamWindow = null;
 
 let overlayWindows = [];
 let pendingScreens = null;
@@ -847,6 +849,7 @@ async function runTool(tool) {
 
 function closeHomeForCapture() {
   closeCountdown();
+  closeWebcamPreview();
   let hid = false;
   if (homeWindow && !homeWindow.isDestroyed() && homeWindow.isVisible()) { homeWindow.hide(); hid = true; }
   if (editorWindow && !editorWindow.isDestroyed() && editorWindow.isVisible()) { editorWindow.hide(); hid = true; }
@@ -1077,10 +1080,114 @@ function startVideoCountdown(displayId, rect, onDone) {
   }, 3000);
 }
 
+function closeWebcamPreview() {
+  const w = webcamWindow;
+  webcamWindow = null;
+  if (w && !w.isDestroyed()) {
+    saveWebcamPos(w);
+    w.destroy();
+  }
+}
+
+function webcamRegionDip() {
+  if (!recorderTarget) return null;
+  const d = screen.getAllDisplays().find((dd) => String(dd.id) === String(recorderTarget.displayId)) || displayAtCursor();
+  const k = d.scaleFactor || 1;
+  const r = recorderTarget.rect;
+  return {
+    x: d.bounds.x + r.x / k,
+    y: d.bounds.y + r.y / k,
+    w: r.width / k,
+    h: r.height / k,
+    display: d
+  };
+}
+
+function saveWebcamPos(win) {
+  const w = win || webcamWindow;
+  if (!w || w.isDestroyed()) return;
+  const reg = webcamRegionDip();
+  if (!reg || reg.w < 2 || reg.h < 2) return;
+  const b = w.getBounds();
+  setSettings({
+    webcamPos: {
+      x: Math.max(0, Math.min(1, (b.x - reg.x) / reg.w)),
+      y: Math.max(0, Math.min(1, (b.y - reg.y) / reg.h)),
+      w: Math.max(0.05, Math.min(1, b.width / reg.w))
+    }
+  });
+}
+
+// Free-floating webcam preview: the user drags it anywhere before recording.
+function openWebcamPreview() {
+  if (webcamWindow && !webcamWindow.isDestroyed()) return true;
+  const reg = webcamRegionDip();
+  if (!reg) return false;
+  let w = Math.round(Math.min(240, Math.max(120, reg.w * 0.22)));
+  let x = reg.x + reg.w * 0.025;
+  let y = reg.y + reg.h - w * 0.75 - reg.h * 0.025;
+  const saved = getSettings().webcamPos;
+  if (saved && typeof saved.x === 'number' && typeof saved.y === 'number' && typeof saved.w === 'number' && saved.w > 0) {
+    w = Math.round(Math.max(60, Math.min(reg.w, saved.w * reg.w)));
+    x = reg.x + saved.x * reg.w;
+    y = reg.y + saved.y * reg.h;
+  }
+  const h = Math.round(w * 0.75);
+  x = Math.max(reg.x, Math.min(reg.x + reg.w - w, x));
+  y = Math.max(reg.y, Math.min(reg.y + reg.h - h, y));
+  const win = new BrowserWindow({
+    x: Math.round(x), y: Math.round(y), width: w, height: h,
+    frame: false, transparent: true, backgroundColor: '#00000000',
+    resizable: false, movable: true, minimizable: false, maximizable: false,
+    fullscreenable: false, skipTaskbar: true, hasShadow: false,
+    alwaysOnTop: true, focusable: false, show: false,
+    webPreferences: {
+      preload: PRELOAD,
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+      backgroundThrottling: false
+    }
+  });
+  webcamWindow = win;
+  win.setMenuBarVisibility(false);
+  win.setAlwaysOnTop(true, 'screen-saver');
+  attachDebug(win, 'webcam');
+  win.loadFile(RENDERER, { query: { page: 'webcam' } });
+  win.once('ready-to-show', () => {
+    if (webcamWindow === win && !win.isDestroyed()) win.showInactive();
+  });
+  let posTimer = null;
+  const queueSave = () => {
+    if (posTimer) clearTimeout(posTimer);
+    posTimer = setTimeout(() => { posTimer = null; saveWebcamPos(win); }, 250);
+  };
+  win.on('move', queueSave);
+  win.on('moved', queueSave);
+  win.on('closed', () => {
+    if (posTimer) clearTimeout(posTimer);
+    if (webcamWindow === win) webcamWindow = null;
+  });
+  return true;
+}
+
+function webcamRectNorm() {
+  const w = webcamWindow;
+  const reg = webcamRegionDip();
+  if (!w || w.isDestroyed() || !reg || reg.w < 2 || reg.h < 2) return null;
+  const b = w.getBounds();
+  return {
+    x: Math.max(0, Math.min(1, (b.x - reg.x) / reg.w)),
+    y: Math.max(0, Math.min(1, (b.y - reg.y) / reg.h)),
+    w: Math.max(0.05, Math.min(1, b.width / reg.w)),
+    h: Math.max(0.05, Math.min(1, b.height / reg.h))
+  };
+}
+
 function startVideoRecording(displayId, rect) {
   const d = screen.getAllDisplays().find((dd) => String(dd.id) === String(displayId)) || displayAtCursor();
   const wa = d.workArea;
-  const barW = 390;
+  const barW = 434;
   const barH = 56;
   const x = Math.round(wa.x + (wa.width - barW) / 2);
   const y = Math.round(wa.y + 16);
@@ -1090,10 +1197,12 @@ function startVideoRecording(displayId, rect) {
     width: Math.max(2, Math.round((rect && rect.width) || 0)),
     height: Math.max(2, Math.round((rect && rect.height) || 0))
   };
+  closeWebcamPreview();
   if (recorderWindow && !recorderWindow.isDestroyed()) {
     recorderWindow.close();
     recorderWindow = null;
   }
+  recorderTarget = { displayId: String(d.id), rect: r };
   recorderWindow = new BrowserWindow({
     x, y, width: barW, height: barH,
     frame: false, resizable: false, movable: true, minimizable: false,
@@ -1114,7 +1223,8 @@ function startVideoRecording(displayId, rect) {
   attachDebug(recorderWindow, 'recorder');
   recorderWindow.__manualShow = true;
   const fmt = getSettings().videoFormat === 'webm' ? 'webm' : 'mp4';
-  recorderWindow.loadFile(RENDERER, { query: { page: 'recorder', displayId: String(d.id), x: r.x, y: r.y, w: r.width, h: r.height, fmt } });
+  const cam = getSettings().webcamOverlay ? '1' : '0';
+  recorderWindow.loadFile(RENDERER, { query: { page: 'recorder', displayId: String(d.id), x: r.x, y: r.y, w: r.width, h: r.height, fmt, cam } });
   recorderWindow.once('ready-to-show', () => {
     if (recorderWindow && !recorderWindow.isDestroyed()) {
       recorderWindow.show();
@@ -1122,9 +1232,12 @@ function startVideoRecording(displayId, rect) {
     }
   });
   recorderWindow.on('closed', () => {
+    closeWebcamPreview();
     abortRecSession();
+    recorderTarget = null;
     recorderWindow = null;
   });
+  if (cam === '1') openWebcamPreview();
 }
 
 /* ------------------------------------------------------------------ */
@@ -1515,11 +1628,20 @@ function registerIpc() {
   // countdown over the area, then tell the recorder to start.
   ipcMain.handle('video:countdown', (_e, payload) => {
     if (!payload || !payload.rect) return false;
+    closeWebcamPreview();
     startVideoCountdown(payload.displayId, payload.rect, () => {
       if (recorderWindow && !recorderWindow.isDestroyed()) recorderWindow.webContents.send('recorder:start');
     });
     return true;
   });
+
+  // Optional webcam overlay
+  ipcMain.handle('webcam:open', () => openWebcamPreview());
+  ipcMain.handle('webcam:close', () => {
+    closeWebcamPreview();
+    return true;
+  });
+  ipcMain.handle('webcam:rect', () => webcamRectNorm());
 
   ipcMain.handle('video:source', async (_e, displayId) => {
     const d = screen.getAllDisplays().find((dd) => String(dd.id) === String(displayId)) || displayAtCursor();

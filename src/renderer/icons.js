@@ -33,6 +33,7 @@
     video: wrap('<rect x="3" y="6" width="12" height="12" rx="2.5"/><path d="M15 10l6-3v10l-6-3z"/>'),
     download: wrap('<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/>'),
     record: wrap('<circle cx="12" cy="12" r="7" fill="currentColor" stroke="none"/>'),
+    webcam: wrap('<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="11" r="2.6"/><path d="M7.5 17a4.5 4.5 0 0 1 9 0"/>'),
     pause: wrap('<rect x="7" y="5" width="3.5" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="3.5" height="14" rx="1" fill="currentColor" stroke="none"/>'),
     play: wrap('<path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/>'),
     stop: wrap('<rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" stroke="none"/>'),

@@ -24,6 +24,8 @@ const DEFAULTS = {
   afterCaptureWindowExplicit: false, // true once the user chose the option
   format: 'png', // png | jpg
   videoFormat: 'mp4', // mp4 | webm
+  webcamOverlay: false,
+  webcamPos: null,
   saveDir: '',
   delay: 0,
   fixedWidth: 400,

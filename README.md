@@ -36,6 +36,7 @@
 - A **3-second countdown** (3, 2, 1) shows over the selected area, then recording begins.
 - **Pause / Resume**, **Stop and save**, or **discard** the recording from the control bar. The bar can be moved anywhere on the screen.
 - Choose the format in **Settings → Video format**: **MP4 (H.264)** (default) or **WebM (VP9)**. If MP4 is not available on the machine, OpenCap falls back to WebM automatically.
+- **Optional webcam overlay** — turn on **Settings → Overlay webcam**, or click the camera button in the recording bar. A small live preview appears (bottom-left of the area by default): drag it anywhere you want. The webcam is added to the video at that exact place and size, mirrored, with rounded corners and a light border. Its position is remembered for next time. Off by default; if no camera is available, the video records without it.
 - A notification confirms the save: click it to show the file in Explorer.
 
 ### After capture

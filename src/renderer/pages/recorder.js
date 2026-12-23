@@ -10,11 +10,14 @@ window.PAGES.recorder = async function (root, params) {
     height: Math.max(2, parseInt(params.get('h'), 10) || 2)
   };
 
+  let webcamOn = params.get('cam') === '1';
+
   root.innerHTML = `
     <div class="rec-root idle" id="rec-root">
       <span class="rec-dot"></span>
       <span class="rec-time" id="rec-time">00:00</span>
       <span class="rec-state" id="rec-state">${t('Prêt à enregistrer')}</span>
+      <button class="rec-btn cam${webcamOn ? ' active' : ''}" id="rec-cam" title="${t('Superposer la webcam')}">${icon('webcam')}</button>
       <button class="rec-btn record" id="rec-record" title="${t("Lancer l'enregistrement")}">${icon('record')}</button>
       <button class="rec-btn" id="rec-pause" title="${t('Mettre en pause')}" hidden>${icon('pause')}</button>
       <button class="rec-btn stop" id="rec-stop" title="${t('Arrêter et enregistrer')}" hidden>${icon('stop')}</button>
@@ -25,12 +28,16 @@ window.PAGES.recorder = async function (root, params) {
   const rootEl = root.querySelector('#rec-root');
   const timeEl = root.querySelector('#rec-time');
   const stateEl = root.querySelector('#rec-state');
+  const camBtn = root.querySelector('#rec-cam');
   const recordBtn = root.querySelector('#rec-record');
   const pauseBtn = root.querySelector('#rec-pause');
   const stopBtn = root.querySelector('#rec-stop');
   const cancelBtn = root.querySelector('#rec-cancel');
 
   let uiState = 'ready'; // ready | countdown | recording | paused
+  let webcamRect = null;
+  let webcamStream = null;
+  let webcamVideo = null;
   let mediaStream = null;
   let canvasStream = null;
   let recorder = null;
@@ -65,6 +72,45 @@ window.PAGES.recorder = async function (root, params) {
     drawAlive = false;
     try { if (canvasStream) canvasStream.getTracks().forEach((tr) => tr.stop()); } catch (_) { /* ignore */ }
     try { if (mediaStream) mediaStream.getTracks().forEach((tr) => tr.stop()); } catch (_) { /* ignore */ }
+    try { if (webcamStream) webcamStream.getTracks().forEach((tr) => tr.stop()); } catch (_) { /* ignore */ }
+  }
+
+  function roundRectPath(c, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + rr, y);
+    c.arcTo(x + w, y, x + w, y + h, rr);
+    c.arcTo(x + w, y + h, x, y + h, rr);
+    c.arcTo(x, y + h, x, y, rr);
+    c.arcTo(x, y, x + w, y, rr);
+    c.closePath();
+  }
+
+  // Draw the webcam (mirrored, rounded, with a light border) over the screen frame.
+  function drawWebcam(ctx, cw, ch) {
+    if (!webcamVideo || !webcamRect || webcamVideo.readyState < 2 || !webcamVideo.videoWidth) return;
+    const vw = webcamVideo.videoWidth;
+    const vh = webcamVideo.videoHeight;
+    let ww = Math.round(webcamRect.w * cw);
+    ww = Math.max(48, Math.min(cw, ww));
+    let wh = Math.round((ww * vh) / vw);
+    if (wh > ch) { wh = ch; ww = Math.round((wh * vw) / vh); }
+    const wx = Math.max(0, Math.min(cw - ww, Math.round(webcamRect.x * cw)));
+    const wy = Math.max(0, Math.min(ch - wh, Math.round(webcamRect.y * ch)));
+    const rad = Math.max(8, Math.round(ww * 0.06));
+    ctx.save();
+    roundRectPath(ctx, wx, wy, ww, wh, rad);
+    ctx.clip();
+    ctx.translate(wx + ww, wy);
+    ctx.scale(-1, 1);
+    ctx.drawImage(webcamVideo, 0, 0, ww, wh);
+    ctx.restore();
+    ctx.save();
+    roundRectPath(ctx, wx, wy, ww, wh, rad);
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = Math.max(2, Math.round(ww * 0.012));
+    ctx.stroke();
+    ctx.restore();
   }
 
   async function abort() {
@@ -129,11 +175,34 @@ window.PAGES.recorder = async function (root, params) {
   stopBtn.addEventListener('click', () => save());
   cancelBtn.addEventListener('click', () => abort());
 
+  camBtn.addEventListener('click', async () => {
+    if (uiState !== 'ready' || finishing) return;
+    if (!webcamOn) {
+      const ok = await window.opencap.invoke('webcam:open');
+      if (ok) {
+        webcamOn = true;
+        camBtn.classList.add('active');
+      }
+    } else {
+      webcamOn = false;
+      camBtn.classList.remove('active');
+      try { await window.opencap.invoke('webcam:close'); } catch (_) { /* ignore */ }
+    }
+  });
+
   // The user asks to start: show the 3-second countdown over the area.
   recordBtn.addEventListener('click', async () => {
     if (uiState !== 'ready' || finishing) return;
     uiState = 'countdown';
     recordBtn.disabled = true;
+    camBtn.disabled = true;
+    // Remember where the webcam preview sits, then hide it so it is not captured.
+    if (webcamOn) {
+      try {
+        webcamRect = await window.opencap.invoke('webcam:rect');
+        await window.opencap.invoke('webcam:close');
+      } catch (_) { webcamRect = null; }
+    }
     rootEl.classList.remove('idle');
     rootEl.classList.add('counting');
     stateEl.textContent = t('Enregistrement…');
@@ -157,6 +226,7 @@ window.PAGES.recorder = async function (root, params) {
     paused = false;
     runStart = performance.now();
     rootEl.classList.remove('counting');
+    camBtn.hidden = true;
     recordBtn.hidden = true;
     pauseBtn.hidden = false;
     stopBtn.hidden = false;
@@ -204,6 +274,27 @@ window.PAGES.recorder = async function (root, params) {
       if (cw < 2) cw = 2;
       if (ch < 2) ch = 2;
 
+      // Optional webcam stream, drawn over the screen frame.
+      if (webcamOn && webcamRect) {
+        try {
+          webcamStream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: { width: { ideal: 640 }, height: { ideal: 480 } }
+          });
+          webcamVideo = document.createElement('video');
+          webcamVideo.muted = true;
+          webcamVideo.srcObject = webcamStream;
+          await webcamVideo.play();
+          for (let i = 0; i < 100 && !webcamVideo.videoWidth; i++) {
+            await new Promise((resolve) => setTimeout(resolve, 25));
+          }
+          if (!webcamVideo.videoWidth) { webcamVideo = null; webcamStream = null; }
+        } catch (_) {
+          webcamVideo = null;
+          webcamStream = null;
+        }
+      }
+
       const canvas = document.createElement('canvas');
       canvas.width = cw;
       canvas.height = ch;
@@ -213,6 +304,7 @@ window.PAGES.recorder = async function (root, params) {
         if (!drawAlive) return;
         try {
           ctx.drawImage(video, cx, cy, cw, ch, 0, 0, cw, ch);
+          drawWebcam(ctx, cw, ch);
         } catch (_) { /* ignore */ }
         if (typeof video.requestVideoFrameCallback === 'function') {
           video.requestVideoFrameCallback(draw);

@@ -82,6 +82,15 @@ window.PAGES.settings = function (root, params) {
             </div>
           </div>
           <div class="field-row">
+            <div class="fl">${t('Superposer la webcam')}<small>${t("Ajoute votre webcam dans la vidéo. Déplacez la fenêtre de prévisualisation où vous voulez avant de lancer l'enregistrement.")}</small></div>
+            <div class="fr">
+              <label class="toggle">
+                <input type="checkbox" id="webcam-overlay" />
+                <span class="track"></span>
+              </label>
+            </div>
+          </div>
+          <div class="field-row">
             <div class="fl">${t('Dossier des captures')}<small>${t('Les fichiers sont nommés Capture_date_heure.')}</small></div>
             <div class="fr">
               <div class="path-display" id="save-dir"></div>
@@ -154,6 +163,7 @@ window.PAGES.settings = function (root, params) {
     $('#sel-after-capture').value = s.afterCaptureWindow || 'show';
     $('#sel-format').value = s.format;
     $('#sel-video-format').value = s.videoFormat === 'webm' ? 'webm' : 'mp4';
+    $('#webcam-overlay').checked = !!s.webcamOverlay;
     $('#num-delay').value = s.delay;
     $('#num-fw').value = s.fixedWidth;
     $('#num-fh').value = s.fixedHeight;
@@ -308,6 +318,7 @@ window.PAGES.settings = function (root, params) {
     if (e.target.id === 'sel-after-capture') await patch({ afterCaptureWindow: e.target.value });
     if (e.target.id === 'sel-format') await patch({ format: e.target.value });
     if (e.target.id === 'sel-video-format') await patch({ videoFormat: e.target.value });
+    if (e.target.id === 'webcam-overlay') await patch({ webcamOverlay: e.target.checked });
     if (e.target.id === 'num-delay') await patch({ delay: Math.max(0, Math.min(10, parseInt(e.target.value, 10) || 0)) });
     if (e.target.id === 'num-fw') await patch({ fixedWidth: Math.max(20, parseInt(e.target.value, 10) || 400) });
     if (e.target.id === 'num-fh') await patch({ fixedHeight: Math.max(20, parseInt(e.target.value, 10) || 300) });
