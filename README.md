@@ -42,6 +42,12 @@
 - **Optional webcam overlay** — turn on **Settings → Overlay webcam**, or click the camera button in the recording bar. A small live preview appears (bottom-left of the area by default): drag it anywhere you want. The webcam is added to the video at that exact place and size, mirrored, with rounded corners and a light border. The preview stays visible on screen during the countdown and the whole recording; it is not captured by the screen recording, so the webcam appears once in the video. Its position is remembered for next time. Off by default; if no camera is available, the video records without it.
 - A notification confirms the save: click it to show the file in Explorer.
 
+### Audio capture
+- **Audio** — captures the **computer sound** (what comes out of your speakers: browser, music, apps) to an audio file in the captures folder (`Audio_date_time.wav` or `.mp3`). No microphone, no video.
+- Card **Audio** on the home window or **Capture the screen sound** in the tray menu opens a small control bar: choose **WAV** or **MP3** (the choice is remembered), press **Record**, then **Stop and save**.
+- WAV is uncompressed 16-bit stereo; MP3 is encoded at 192 kbps. A notification confirms the save: click it to show the file in Explorer.
+- If no sound output is available, the bar shows that the sound could not be captured and closes.
+
 ### After capture
 Choose what happens next: open in the **editor**, copy to the **clipboard**, **save** a PNG/JPEG automatically (named `Capture_date_time`), or **save + copy**. You can also choose whether OpenCap comes back on screen or stays in the notification area after a capture.
 

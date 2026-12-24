@@ -591,6 +591,17 @@ body[data-page="overlay"] { background: #000; }
 .rec-btn.record:disabled { opacity: 0.5; cursor: default; }
 .rec-root.idle .rec-dot { animation: none; background: #fb7185; box-shadow: 0 0 0 3px rgba(244,63,94,.18); }
 .rec-btn.cam.active, .rec-btn.audio.active { background: var(--accent-soft); border-color: rgba(129,140,248,.6); color: #a5b4fc; }
+.aud-fmt {
+  -webkit-app-region: no-drag; display: inline-flex; flex: none;
+  background: rgba(0,0,0,0.28); border: 1px solid var(--border); border-radius: 8px; padding: 2px; gap: 2px;
+}
+.aud-fmt button {
+  height: 24px; padding: 0 8px; border: 0; background: transparent; color: var(--muted);
+  font-size: 11px; font-weight: 700; letter-spacing: 0.3px; cursor: pointer; border-radius: 6px;
+}
+.aud-fmt button:hover { color: var(--text); }
+.aud-fmt button.active { background: var(--accent); color: #fff; }
+.aud-fmt button:disabled { opacity: 0.6; cursor: default; }
 
 /* ---------- Recorded-area frame (not captured in the video) ---------- */
 .frame-box {

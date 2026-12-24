@@ -11,7 +11,8 @@ window.PAGES.home = function (root, params) {
     { tool: 'freehand', icon: 'freehand', cls: 'c5', title: 'Main levée', desc: 'Dessinez une forme libre autour de la zone.', hk: 'freehand' },
     { tool: 'repeat', icon: 'repeat', cls: 'c1', title: 'Répéter', desc: 'Refait la dernière capture avec le même cadre.', hk: 'repeat' },
     { tool: 'video', icon: 'video', cls: 'c2', title: 'Vidéo', desc: "Enregistrez l'écran ou une région en vidéo.", hk: 'video' },
-    { tool: 'videofixed', icon: 'video', cls: 'c3', title: 'Vidéo (région fixe)', desc: 'Enregistrez un cadre de taille fixe que vous déplacez.', hk: 'videofixed' }
+    { tool: 'videofixed', icon: 'video', cls: 'c3', title: 'Vidéo (région fixe)', desc: 'Enregistrez un cadre de taille fixe que vous déplacez.', hk: 'videofixed' },
+    { tool: 'audio', icon: 'sound', cls: 'c4', title: 'Audio', desc: "Enregistrez le son de l'ordinateur en WAV ou MP3.", hk: '' }
   ];
 
   const toolCards = [
@@ -71,7 +72,7 @@ window.PAGES.home = function (root, params) {
               <div class="card-top"><div class="glyph">${icon(c.icon)}</div></div>
               <h3>${t(c.title)}</h3>
               <p>${t(c.desc)}</p>
-              ${hk(c.hk)}
+              ${c.hk ? hk(c.hk) : '<span class="kbd" style="visibility:hidden">—</span>'}
             </button>`).join('')}
         </div>
 

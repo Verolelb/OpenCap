@@ -25,6 +25,7 @@ const DEFAULTS = {
   afterCaptureWindowExplicit: false, // true once the user chose the option
   format: 'png', // png | jpg
   videoFormat: 'mp4', // mp4 | webm
+  audioFormat: 'wav', // wav | mp3
   webcamOverlay: false,
   webcamPos: null,
   audioMic: true,

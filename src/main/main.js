@@ -41,6 +41,8 @@ let countdownTimer = null;
 let recorderTarget = null;
 let webcamWindow = null;
 let frameWindow = null;
+let audioWindow = null;
+let audioSession = null;
 
 let overlayWindows = [];
 let pendingScreens = null;
@@ -363,6 +365,7 @@ function rebuildTrayMenu() {
     item('Répéter la dernière capture', 'repeat', () => runTool('repeat')),
     item('Enregistrer une vidéo', 'video', () => runTool('video')),
     item('Vidéo en région fixe', 'videofixed', () => runTool('videofixed')),
+    { label: t("Capturer le son de l'écran"), click: () => runTool('audio') },
     { type: 'separator' },
     { label: t('Éditeur d\'images'), click: () => openEditor() },
     item('Pipette de couleur', 'colorpicker', () => runTool('colorpicker')),
@@ -807,6 +810,7 @@ async function runTool(tool) {
   if (tool === 'home') return showHome();
   if (tool === 'settings') return openSettings();
   if (tool === 'editor') return openEditor();
+  if (tool === 'audio') return toggleAudio();
 
   if (tool === 'magnifier' || tool === 'ruler' || tool === 'colorpicker') {
     toolReturn = homeWindow && !homeWindow.isDestroyed() && homeWindow.isVisible() ? 'home'
@@ -1342,6 +1346,90 @@ function startVideoRecording(displayId, rect) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Audio capture (computer sound)                                      */
+/* ------------------------------------------------------------------ */
+
+function toggleAudio() {
+  if (audioWindow && !audioWindow.isDestroyed()) {
+    audioWindow.show();
+    audioWindow.focus();
+    return;
+  }
+  const wa = displayAtCursor().workArea;
+  const w = 470;
+  const h = 56;
+  audioWindow = new BrowserWindow({
+    x: Math.round(wa.x + (wa.width - w) / 2),
+    y: Math.round(wa.y + 16),
+    width: w,
+    height: h,
+    frame: false,
+    resizable: false,
+    movable: true,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    alwaysOnTop: true,
+    skipTaskbar: false,
+    show: false,
+    backgroundColor: '#121624',
+    title: t('Capture audio'),
+    webPreferences: {
+      preload: PRELOAD,
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+      backgroundThrottling: false
+    }
+  });
+  audioWindow.setMenuBarVisibility(false);
+  audioWindow.setAlwaysOnTop(true, 'screen-saver');
+  applyTaskbarIdentity(audioWindow);
+  attachDebug(audioWindow, 'audio');
+  const fmt = getSettings().audioFormat === 'mp3' ? 'mp3' : 'wav';
+  audioWindow.loadFile(RENDERER, { query: { page: 'audio', fmt } });
+  audioWindow.once('ready-to-show', () => {
+    if (audioWindow && !audioWindow.isDestroyed()) {
+      audioWindow.show();
+      audioWindow.focus();
+    }
+  });
+  audioWindow.on('closed', () => {
+    audioWindow = null;
+    abortAudioSession();
+  });
+}
+
+// 44-byte PCM WAV header (16-bit, little endian).
+function wavHeader(sampleRate, channels, dataSize) {
+  const h = Buffer.alloc(44);
+  const ch = channels === 1 ? 1 : 2;
+  const sr = Math.max(8000, Math.round(sampleRate) || 48000);
+  h.write('RIFF', 0);
+  h.writeUInt32LE(36 + dataSize, 4);
+  h.write('WAVE', 8);
+  h.write('fmt ', 12);
+  h.writeUInt32LE(16, 16);
+  h.writeUInt16LE(1, 20);
+  h.writeUInt16LE(ch, 22);
+  h.writeUInt32LE(sr, 24);
+  h.writeUInt32LE(sr * ch * 2, 28);
+  h.writeUInt16LE(ch * 2, 32);
+  h.writeUInt16LE(16, 34);
+  h.write('data', 36);
+  h.writeUInt32LE(dataSize, 40);
+  return h;
+}
+
+function abortAudioSession() {
+  const s = audioSession;
+  audioSession = null;
+  if (!s) return;
+  try { fs.closeSync(s.fd); } catch (_) { /* ignore */ }
+  try { fs.unlinkSync(s.file); } catch (_) { /* ignore */ }
+}
+
+/* ------------------------------------------------------------------ */
 /* Magnifier                                                           */
 /* ------------------------------------------------------------------ */
 
@@ -1831,6 +1919,81 @@ function registerIpc() {
     closeCountdown();
     abortRecSession();
     if (recorderWindow && !recorderWindow.isDestroyed()) recorderWindow.close();
+    return true;
+  });
+
+  // Audio capture (computer sound): the renderer sends the sound piece by piece
+  // and the main process writes it straight to the file.
+  ipcMain.handle('audio:begin', (_e, opts) => {
+    abortAudioSession();
+    const s = getSettings();
+    const ext = opts && opts.ext === 'mp3' ? 'mp3' : 'wav';
+    fs.mkdirSync(s.saveDir, { recursive: true });
+    let file = path.join(s.saveDir, `Audio_${stamp()}.${ext}`);
+    let i = 1;
+    while (fs.existsSync(file)) {
+      file = path.join(s.saveDir, `Audio_${stamp()}_${i++}.${ext}`);
+    }
+    try {
+      const fd = fs.openSync(file, 'w');
+      const session = {
+        file,
+        fd,
+        ext,
+        sampleRate: (opts && opts.sampleRate) || 48000,
+        channels: 2,
+        dataSize: 0,
+        pos: 0
+      };
+      if (ext === 'wav') {
+        fs.writeSync(fd, wavHeader(session.sampleRate, session.channels, 0), 0, 44, 0);
+        session.pos = 44;
+      }
+      audioSession = session;
+      return { file };
+    } catch (err) {
+      debugLog('audio begin error', String(err && err.message ? err.message : err));
+      return { error: String(err && err.message ? err.message : err) };
+    }
+  });
+
+  ipcMain.handle('audio:chunk', (_e, chunk) => {
+    const s = audioSession;
+    if (!s) return false;
+    try {
+      const buf = Buffer.from(chunk);
+      if (!buf.length) return true;
+      fs.writeSync(s.fd, buf, 0, buf.length, s.pos);
+      s.pos += buf.length;
+      s.dataSize += buf.length;
+      return true;
+    } catch (err) {
+      debugLog('audio chunk error', String(err && err.message ? err.message : err));
+      return false;
+    }
+  });
+
+  ipcMain.handle('audio:finish', async () => {
+    const s = audioSession;
+    audioSession = null;
+    if (!s) return { error: 'no session' };
+    try {
+      if (s.ext === 'wav') fs.writeSync(s.fd, wavHeader(s.sampleRate, s.channels, s.dataSize), 0, 44, 0);
+      fs.closeSync(s.fd);
+    } catch (err) {
+      debugLog('audio finish error', String(err && err.message ? err.message : err));
+    }
+    const file = s.file;
+    debugLog('audio saved', file);
+    if (audioWindow && !audioWindow.isDestroyed()) audioWindow.close();
+    notify(t('Audio enregistré'), `${path.basename(file)} — ${t('Cliquez pour afficher le fichier.')}`, () => shell.showItemInFolder(file));
+    if (getSettings().afterCaptureWindow === 'show') showHome();
+    return { file };
+  });
+
+  ipcMain.handle('audio:cancel', () => {
+    abortAudioSession();
+    if (audioWindow && !audioWindow.isDestroyed()) audioWindow.close();
     return true;
   });
 
