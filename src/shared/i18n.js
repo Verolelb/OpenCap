@@ -2081,6 +2081,18 @@
   Object.assign(ZH, {"Audio":"音频","Enregistrez le son de l'ordinateur en WAV ou MP3.":"将电脑声音录制为 WAV 或 MP3。","Capturer le son de l'écran":"捕获屏幕声音","Capture audio":"音频捕获","Enregistrer le son de l'écran":"录制屏幕声音","Audio enregistré":"音频已保存","Le son n'a pas pu être capturé.":"无法捕获声音。","Démarrage…":"正在启动…","Enregistrement du fichier…":"正在保存文件…","Enregistrer en WAV":"保存为 WAV","Enregistrer en MP3":"保存为 MP3"});
   Object.assign(JA, {"Audio":"オーディオ","Enregistrez le son de l'ordinateur en WAV ou MP3.":"パソコンの音を WAV または MP3 で録音します。","Capturer le son de l'écran":"画面の音声をキャプチャ","Capture audio":"音声キャプチャ","Enregistrer le son de l'écran":"画面の音声を録音","Audio enregistré":"音声を保存しました","Le son n'a pas pu être capturé.":"音声をキャプチャできませんでした。","Démarrage…":"開始中…","Enregistrement du fichier…":"ファイルを保存中…","Enregistrer en WAV":"WAV で保存","Enregistrer en MP3":"MP3 で保存"});
 
+  // Video card title on the home window (webcam hint)
+  Object.assign(EN, {"Vidéo (+ webcam)":"Video (+ webcam)"});
+  Object.assign(DE, {"Vidéo (+ webcam)":"Video (+ Webcam)"});
+  Object.assign(ES, {"Vidéo (+ webcam)":"Vídeo (+ webcam)"});
+  Object.assign(IT, {"Vidéo (+ webcam)":"Video (+ webcam)"});
+  Object.assign(PT, {"Vidéo (+ webcam)":"Vídeo (+ webcam)"});
+  Object.assign(NL, {"Vidéo (+ webcam)":"Video (+ webcam)"});
+  Object.assign(PL, {"Vidéo (+ webcam)":"Wideo (+ kamera)"});
+  Object.assign(RU, {"Vidéo (+ webcam)":"Видео (+ веб-камера)"});
+  Object.assign(ZH, {"Vidéo (+ webcam)":"视频（+ 摄像头）"});
+  Object.assign(JA, {"Vidéo (+ webcam)":"動画（+ ウェブカメラ）"});
+
   const TRANSLATIONS = { en: EN, de: DE, es: ES, it: IT, pt: PT, nl: NL, pl: PL, ru: RU, zh: ZH, ja: JA };
 
   /* Supported languages in menu order, with native names. French uses the source keys. */
