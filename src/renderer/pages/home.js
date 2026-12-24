@@ -11,8 +11,7 @@ window.PAGES.home = function (root, params) {
     { tool: 'freehand', icon: 'freehand', cls: 'c5', title: 'Main levée', desc: 'Dessinez une forme libre autour de la zone.', hk: 'freehand' },
     { tool: 'repeat', icon: 'repeat', cls: 'c1', title: 'Répéter', desc: 'Refait la dernière capture avec le même cadre.', hk: 'repeat' },
     { tool: 'video', icon: 'video', cls: 'c2', title: 'Vidéo', desc: "Enregistrez l'écran ou une région en vidéo.", hk: 'video' },
-    { tool: 'videofixed', icon: 'video', cls: 'c3', title: 'Vidéo (région fixe)', desc: 'Enregistrez un cadre de taille fixe que vous déplacez.', hk: 'videofixed' },
-    { tool: 'audio', icon: 'sound', cls: 'c4', title: 'Audio', desc: "Enregistrez le son de l'ordinateur en WAV ou MP3.", hk: '' }
+    { tool: 'videofixed', icon: 'video', cls: 'c3', title: 'Vidéo (région fixe)', desc: 'Enregistrez un cadre de taille fixe que vous déplacez.', hk: 'videofixed' }
   ];
 
   const toolCards = [
@@ -20,7 +19,8 @@ window.PAGES.home = function (root, params) {
     { tool: 'colorpicker', icon: 'eyedropper', cls: 'c2', title: 'Pipette', hk: 'colorpicker' },
     { tool: 'magnifier', icon: 'magnifier', cls: 'c3', title: 'Loupe', hk: 'magnifier' },
     { tool: 'ruler', icon: 'ruler', cls: 'c4', title: 'Règle', hk: 'ruler' },
-    { tool: 'whiteboard', icon: 'whiteboard', cls: 'c5', title: 'Tableau blanc', hk: 'whiteboard' }
+    { tool: 'whiteboard', icon: 'whiteboard', cls: 'c5', title: 'Tableau blanc', hk: 'whiteboard' },
+    { tool: 'audio', icon: 'sound', cls: 'c1', title: 'Audio', hk: '' }
   ];
 
   root.innerHTML = `
