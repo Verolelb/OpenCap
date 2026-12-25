@@ -50,8 +50,9 @@ During a capture: **left click** confirms (a single click in Region mode capture
 ### Audio capture
 ![OpenCap audio capture bar](assets/screenshot-audio.png)
 
-- **Audio** — records the **computer sound** (what comes out of your speakers: browser, music, apps) to `Audio_date_time.wav` or `.mp3` in the captures folder. No microphone, no video.
+- **Audio** — records the **computer sound** (what comes out of your speakers: browser, music, apps) and/or the **microphone** (your voice) to `Audio_date_time.wav` or `.mp3` in the captures folder. No video.
 - Open the card **Audio** on the home window or **Capture the screen sound** in the tray menu: a small control bar appears.
+- **Sources** — use the microphone and speaker buttons in the bar before you start: computer sound only (default), microphone only, or both mixed together. At least one source always stays on, and the choice is remembered. If one source is unavailable, the other one still records.
 - Choose **WAV** (16-bit stereo, uncompressed) or **MP3** (192 kbps, encoded on the fly). The choice is remembered.
 - Press the red **Record** button, then **Stop and save**. Closing the bar during a recording discards it.
 - A notification confirms the save: click it to show the file in Explorer.

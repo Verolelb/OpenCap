@@ -1356,7 +1356,7 @@ function toggleAudio() {
     return;
   }
   const wa = displayAtCursor().workArea;
-  const w = 470;
+  const w = 560;
   const h = 56;
   audioWindow = new BrowserWindow({
     x: Math.round(wa.x + (wa.width - w) / 2),
@@ -1386,8 +1386,12 @@ function toggleAudio() {
   audioWindow.setAlwaysOnTop(true, 'screen-saver');
   applyTaskbarIdentity(audioWindow);
   attachDebug(audioWindow, 'audio');
-  const fmt = getSettings().audioFormat === 'mp3' ? 'mp3' : 'wav';
-  audioWindow.loadFile(RENDERER, { query: { page: 'audio', fmt } });
+  const sa = getSettings();
+  const fmt = sa.audioFormat === 'mp3' ? 'mp3' : 'wav';
+  const mic = sa.audioBarMic ? '1' : '0';
+  const sys = sa.audioBarSound !== false ? '1' : '0';
+  const micId = sa.micDevice || '';
+  audioWindow.loadFile(RENDERER, { query: { page: 'audio', fmt, mic, sys, micId } });
   audioWindow.once('ready-to-show', () => {
     if (audioWindow && !audioWindow.isDestroyed()) {
       audioWindow.show();

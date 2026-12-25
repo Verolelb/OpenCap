@@ -30,6 +30,8 @@ const DEFAULTS = {
   webcamPos: null,
   audioMic: true,
   audioSound: true,
+  audioBarMic: false, // audio capture bar: microphone
+  audioBarSound: true, // audio capture bar: computer sound
   webcamDevice: '',
   micDevice: '',
   saveDir: '',
