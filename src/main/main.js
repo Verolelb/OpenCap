@@ -8,6 +8,7 @@ const { execFile } = require('child_process');
 const { autoUpdater } = require('electron-updater');
 const { loadSettings, getSettings, setSettings, addRecentColor, DEFAULT_HOTKEYS } = require('./settings');
 const i18n = require('../shared/i18n');
+const ocr = require('./ocr');
 const t = i18n.t;
 
 // Current interface language code (see i18n.LANGS). 'auto' follows the Windows language.
@@ -2021,6 +2022,7 @@ function registerIpc() {
     const send = (action) => { if (!win.isDestroyed()) win.webContents.send('editor:action', action); };
     const menu = Menu.buildFromTemplate([
       { label: t("Copier l'image"), click: () => send('copy') },
+      { label: t('Reconnaître le texte (OCR)'), click: () => send('ocr') },
       { label: t('Enregistrer'), click: () => send('save') },
       { label: t('Enregistrer sous'), click: () => send('saveAs') },
       { type: 'separator' },
@@ -2074,6 +2076,15 @@ function registerIpc() {
 
   ipcMain.handle('editor:copy', async (_e, dataURL) => {
     await copyImageToClipboard(dataURL);
+    return true;
+  });
+
+  ipcMain.handle('editor:ocr', async (_e, dataURL) => {
+    return ocr.recognizeDataURL(dataURL, i18n.getLang());
+  });
+
+  ipcMain.handle('editor:copyText', async (_e, text) => {
+    await clipboard.writeText(String(text || ''));
     return true;
   });
 

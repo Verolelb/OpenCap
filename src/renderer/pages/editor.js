@@ -30,6 +30,7 @@ window.PAGES.editor = function (root, params) {
         <div class="spacer"></div>
         <button class="btn sm ghost" id="ed-open">${icon('open')} ${t('Ouvrir')}</button>
         <button class="btn sm ghost" id="ed-copy">${icon('copy')} ${t('Copier')}</button>
+        <button class="btn sm ghost" id="ed-ocr">${icon('ocr')} ${t('Texte (OCR)')}</button>
         <button class="btn sm" id="ed-saveas">${icon('saveAs')} ${t('Enregistrer sous')}</button>
         <button class="btn sm primary" id="ed-save">${icon('save')} ${t('Enregistrer')}</button>
         <div style="width:6px"></div>
@@ -99,6 +100,21 @@ window.PAGES.editor = function (root, params) {
           <button id="zoom-fit" title="${t('Ajuster à la fenêtre')}">${icon('fit')}</button>
         </div>
         <div class="ed-toast" id="ed-toast"></div>
+      </div>
+
+      <div class="ed-ocr-modal" id="ed-ocr-modal">
+        <div class="ed-ocr-box">
+          <div class="ed-ocr-head">
+            <span class="ed-ocr-title">${icon('ocr')} ${t('Texte reconnu')}</span>
+            <div class="spacer"></div>
+            <button class="win-btn" id="ed-ocr-x" title="${t('Fermer')}">${icon('close')}</button>
+          </div>
+          <div class="ed-ocr-status" id="ed-ocr-status"></div>
+          <textarea id="ed-ocr-text" readonly spellcheck="false"></textarea>
+          <div class="ed-ocr-foot">
+            <button class="btn sm primary" id="ed-ocr-copy">${icon('copy')} ${t('Copier le texte')}</button>
+          </div>
+        </div>
       </div>
     </div>
   `;
@@ -917,6 +933,7 @@ window.PAGES.editor = function (root, params) {
     else if (action === 'undo') undo();
     else if (action === 'redo') redo();
     else if (action === 'fit') { fitZoom(); redraw(); }
+    else if (action === 'ocr') runOcr();
   });
 
   /* ---------------- Transforms ---------------- */
@@ -1013,6 +1030,74 @@ window.PAGES.editor = function (root, params) {
       await addTab(res.dataURL, res.file);
     }
   }
+
+  /* ---------------- OCR (recognize text) ---------------- */
+
+  const ocrModal = $('#ed-ocr-modal');
+  const ocrTextBox = $('#ed-ocr-text');
+  const ocrStatus = $('#ed-ocr-status');
+  const ocrCopyBtn = $('#ed-ocr-copy');
+  let ocrBusy = false;
+
+  function closeOcr() {
+    ocrModal.classList.remove('open');
+  }
+
+  async function runOcr() {
+    if (ocrBusy) return;
+    if (pendingText) hideTextInput(false);
+    const flat = flatten();
+    let src = flat;
+    const MAX_SIDE = 4000;
+    if (flat.width > MAX_SIDE || flat.height > MAX_SIDE) {
+      const k = Math.min(MAX_SIDE / flat.width, MAX_SIDE / flat.height);
+      src = document.createElement('canvas');
+      src.width = Math.max(1, Math.round(flat.width * k));
+      src.height = Math.max(1, Math.round(flat.height * k));
+      src.getContext('2d').drawImage(flat, 0, 0, src.width, src.height);
+    }
+    ocrBusy = true;
+    const btn = $('#ed-ocr');
+    btn.disabled = true;
+    ocrTextBox.value = '';
+    ocrTextBox.placeholder = t('Reconnaissance du texte en cours…');
+    ocrStatus.textContent = t('Reconnaissance du texte en cours…');
+    ocrCopyBtn.disabled = true;
+    ocrModal.classList.add('open');
+    try {
+      const res = await window.opencap.invoke('editor:ocr', src.toDataURL('image/png'));
+      ocrStatus.textContent = '';
+      if (res && res.ok) {
+        const text = String(res.text || '').trim();
+        if (text) {
+          ocrTextBox.value = text;
+          ocrTextBox.placeholder = '';
+          ocrCopyBtn.disabled = false;
+        } else {
+          ocrTextBox.placeholder = t('Aucun texte reconnu dans cette image.');
+        }
+      } else if (res && res.error === 'NO_OCR_ENGINE') {
+        ocrStatus.textContent = t("La reconnaissance de texte n'est pas disponible. Installez une langue OCR dans Windows (Paramètres > Langue).");
+      } else {
+        ocrStatus.textContent = t('La reconnaissance de texte a échoué.');
+      }
+    } catch (_) {
+      ocrStatus.textContent = t('La reconnaissance de texte a échoué.');
+    } finally {
+      ocrBusy = false;
+      btn.disabled = false;
+    }
+  }
+
+  ocrCopyBtn.addEventListener('click', async () => {
+    const text = ocrTextBox.value;
+    if (!text) return;
+    await window.opencap.invoke('editor:copyText', text);
+    toast(t('Texte copié dans le presse-papiers'));
+  });
+  $('#ed-ocr-x').addEventListener('click', closeOcr);
+  ocrModal.addEventListener('pointerdown', (e) => { if (e.target === ocrModal) closeOcr(); });
+  $('#ed-ocr').addEventListener('click', runOcr);
 
   /* ---------------- UI bindings ---------------- */
 
@@ -1179,6 +1264,11 @@ window.PAGES.editor = function (root, params) {
   textInput.addEventListener('input', autoGrowText);
 
   window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && ocrModal.classList.contains('open')) {
+      e.preventDefault();
+      closeOcr();
+      return;
+    }
     const mod = e.ctrlKey || e.metaKey;
     if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
       e.preventDefault();

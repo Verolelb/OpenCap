@@ -1904,6 +1904,22 @@
     "Choisir la langue": "言語を選択"
   };
 
+  const OCR_TEXT = {
+    "Texte (OCR)": ["Text (OCR)", "Text (OCR)", "Texto (OCR)", "Testo (OCR)", "Texto (OCR)", "Tekst (OCR)", "Tekst (OCR)", "Текст (OCR)", "文字 (OCR)", "テキスト (OCR)"],
+    "Texte reconnu": ["Recognized text", "Erkannter Text", "Texto reconocido", "Testo riconosciuto", "Texto reconhecido", "Herkende tekst", "Rozpoznany tekst", "Распознанный текст", "识别出的文字", "認識されたテキスト"],
+    "Copier le texte": ["Copy text", "Text kopieren", "Copiar texto", "Copia testo", "Copiar texto", "Tekst kopiëren", "Kopiuj tekst", "Копировать текст", "复制文字", "テキストをコピー"],
+    "Reconnaissance du texte en cours…": ["Recognizing text…", "Texte wird erkannt…", "Reconociendo texto…", "Riconoscimento del testo in corso…", "A reconhecer texto…", "Tekst wordt herkend…", "Rozpoznawanie tekstu…", "Распознавание текста…", "正在识别文字…", "テキストを認識中…"],
+    "Aucun texte reconnu dans cette image.": ["No text was recognized in this image.", "In diesem Bild wurde kein Text erkannt.", "No se reconoció texto en esta imagen.", "Nessun testo riconosciuto in questa immagine.", "Nenhum texto reconhecido nesta imagem.", "Geen tekst herkend in deze afbeelding.", "Nie rozpoznano tekstu na tym obrazie.", "Текст на этом изображении не распознан.", "此图片中未识别到文字。", "この画像からテキストは認識されませんでした。"],
+    "La reconnaissance de texte n'est pas disponible. Installez une langue OCR dans Windows (Paramètres > Langue).": ["Text recognition is not available. Install an OCR language in Windows (Settings > Language).", "Die Texterkennung ist nicht verfügbar. Installieren Sie eine OCR-Sprache in Windows (Einstellungen > Sprache).", "El reconocimiento de texto no está disponible. Instala un idioma de OCR en Windows (Configuración > Idioma).", "Il riconoscimento del testo non è disponibile. Installa una lingua OCR in Windows (Impostazioni > Lingua).", "O reconhecimento de texto não está disponível. Instale um idioma de OCR no Windows (Definições > Idioma).", "Tekstherkenning is niet beschikbaar. Installeer een OCR-taal in Windows (Instellingen > Taal).", "Rozpoznawanie tekstu jest niedostępne. Zainstaluj język OCR w Windows (Ustawienia > Język).", "Распознавание текста недоступно. Установите язык OCR в Windows (Параметры > Язык).", "文字识别不可用。请在 Windows 中安装 OCR 语言（设置 > 语言）。", "テキスト認識は利用できません。Windows で OCR 言語をインストールしてください（設定 > 言語）。"],
+    "La reconnaissance de texte a échoué.": ["Text recognition failed.", "Die Texterkennung ist fehlgeschlagen.", "El reconocimiento de texto falló.", "Riconoscimento del testo non riuscito.", "O reconhecimento de texto falhou.", "Tekstherkenning is mislukt.", "Rozpoznawanie tekstu nie powiodło się.", "Не удалось распознать текст.", "文字识别失败。", "テキスト認識に失敗しました。"],
+    "Texte copié dans le presse-papiers": ["Text copied to the clipboard", "Text in die Zwischenablage kopiert", "Texto copiado al portapapeles", "Testo copiato negli appunti", "Texto copiado para a área de transferência", "Tekst gekopieerd naar het klembord", "Tekst skopiowany do schowka", "Текст скопирован в буфер обмена", "文字已复制到剪贴板", "テキストをクリップボードにコピーしました"],
+    "Reconnaître le texte (OCR)": ["Recognize text (OCR)", "Text erkennen (OCR)", "Reconocer texto (OCR)", "Riconosci testo (OCR)", "Reconhecer texto (OCR)", "Tekst herkennen (OCR)", "Rozpoznaj tekst (OCR)", "Распознать текст (OCR)", "识别文字 (OCR)", "テキストを認識 (OCR)"]
+  };
+  const OCR_DICTS = [EN, DE, ES, IT, PT, NL, PL, RU, ZH, JA];
+  Object.keys(OCR_TEXT).forEach((key) => {
+    OCR_DICTS.forEach((dict, i) => { dict[key] = OCR_TEXT[key][i]; });
+  });
+
   Object.assign(EN, {"Agrandir":"Maximize","Restaurer":"Restore"});
   Object.assign(DE, {"Agrandir":"Maximieren","Restaurer":"Wiederherstellen"});
   Object.assign(ES, {"Agrandir":"Maximizar","Restaurer":"Restaurar"});

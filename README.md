@@ -64,7 +64,7 @@ A full annotation editor with tabs, layers and history.
 - **Draw and annotate** — pen, highlighter, line, arrow, rectangle, ellipse, text and numbered step stamps.
 - **Text options** — 12 fonts and a size from 6 to 300 px. Changing the font or size after typing updates the text already placed.
 - **Fill option** — rectangles and ellipses can be transparent or filled, with a separate fill color. Turning **Filled** on or off, or changing the fill color, also applies to the last shape already drawn.
-- **Hide sensitive information** — mosaic and blur tools.
+- **Recognize text (OCR)** — the **Text (OCR)** button reads the text in the image with the OCR engine built into Windows 10/11, shows it in a panel and copies it with one click (right-click menu entry too).
 - **Transform** — crop, rotate left/right, flip horizontally/vertically, grayscale, invert.
 - **History and view** — undo/redo, zoom in/out, fit to window, thickness control and color palette.
 - **File actions** — open, copy the image, save, save as (PNG or JPEG), show in folder, right-click context menu.
@@ -150,6 +150,7 @@ Project layout:
 | --- | --- |
 | `src/main/main.js` | Main process: windows, tray, shortcuts, capture, recording and file writing. |
 | `src/main/settings.js` | Settings file, defaults and default shortcuts. |
+| `src/main/ocr.js` | Text recognition (OCR) through the OCR engine built into Windows. |
 | `src/preload/preload.js` | Safe bridge between the pages and the main process. |
 | `src/renderer/pages/` | One file per window: home, overlay, editor, recorder, audio, settings, magnifier, whiteboard… |
 | `src/renderer/styles.css` | Styles of all windows. |
