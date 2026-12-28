@@ -107,8 +107,8 @@ window.PAGES.home = function (root, params) {
         </div>
 
         <div class="home-bottom">
-          <button class="donate-link" id="btn-donate" title="${t('Ouvrir PayPal pour soutenir OpenCap')}">
-            <span class="donate-heart">♥</span> Buy me a coffee
+          <button class="donate-link" id="btn-donate" title="${t('Ouvrir Ko-fi pour soutenir OpenCap')}">
+            <span class="donate-heart">♥</span> Support me on Ko-fi
           </button>
         </div>
       </div>
@@ -287,7 +287,7 @@ window.PAGES.home = function (root, params) {
   window.opencap.on('win:maximized', updateMaxBtn);
   $('#btn-close').addEventListener('click', () => window.opencap.send('win:hide'));
   $('#quick-region').addEventListener('click', () => window.opencap.invoke('tool:run', 'region'));
-  $('#btn-donate').addEventListener('click', () => window.opencap.send('link:open', 'https://paypal.me/NicolasDEROUSSEAUX'));
+  $('#btn-donate').addEventListener('click', () => window.opencap.send('link:open', 'https://ko-fi.com/Y1S32DARR7'));
   $('#auto-start').addEventListener('change', (e) => {
     window.opencap.invoke('state:set', { autoStart: e.target.checked });
   });

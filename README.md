@@ -1,6 +1,6 @@
 # OpenCap
 
-[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-ffdd00?logo=paypal&logoColor=black&style=for-the-badge)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20me-72a4f2?logo=kofi&logoColor=white&style=for-the-badge)](https://ko-fi.com/Y1S32DARR7)
 
 [![Platform: Windows](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D6?logo=windows&logoColor=white)](#)
 [![Version](https://img.shields.io/github/v/release/Verolelb/OpenCap?label=Latest%20release)](https://github.com/Verolelb/OpenCap/releases/latest)
@@ -87,7 +87,7 @@ Choose what happens next: open in the **editor**, copy to the **clipboard**, **s
 - **Starts with Windows**, visible and togglable in Settings and on the home window.
 - **Assignable global shortcuts** for every capture mode and tool (13 shortcuts).
 - **Automatic updates** from GitHub Releases, with a discreet panel on the home window (see below).
-- A discreet **Buy me a coffee** link at the bottom of the home window.
+- A discreet **Ko-fi** link at the bottom of the home window.
 
 ## Download
 
@@ -195,7 +195,7 @@ Installed copies find the release through `latest.yml`; there is nothing else to
 
 ## Credits
 
-Created by [Verolelb](https://github.com/Verolelb). If OpenCap saves you time, you can [buy me a coffee](https://paypal.me/NicolasDEROUSSEAUX).
+Created by [Verolelb](https://github.com/Verolelb). If OpenCap saves you time, you can [support me on Ko-fi](https://ko-fi.com/Y1S32DARR7).
 
 ## License
 

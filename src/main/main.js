@@ -1638,7 +1638,7 @@ function openSettings() {
 
 function registerIpc() {
   ipcMain.on('link:open', (_e, url) => {
-    if (typeof url === 'string' && (/^https:\/\/github\.com\/Verolelb\/OpenCap/.test(url) || url === 'https://paypal.me/NicolasDEROUSSEAUX')) {
+    if (typeof url === 'string' && (/^https:\/\/github\.com\/Verolelb\/OpenCap/.test(url) || url === 'https://ko-fi.com/Y1S32DARR7')) {
       shell.openExternal(url);
     }
   });
