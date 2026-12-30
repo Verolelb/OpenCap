@@ -59,7 +59,7 @@ During a capture: **left click** confirms (a single click in Region mode capture
 
 ### Image editor
 A full annotation editor with tabs, layers and history.
-- **Tabs** — each capture opens in its own tab (**Capture 1**, **Capture 2**, …). Click a tab to switch, click its **×** to close it. Every tab keeps its own image, drawings, undo history, zoom and saved file. **Open** adds a new tab; closing the last tab starts a fresh blank one.
+- **Tabs** — each capture opens in its own tab (**Capture 1**, **Capture 2**, …). Click a tab to switch, click its **×** to close it. Every tab keeps its own image, drawings, undo history, zoom and saved file. **Open** adds a new tab; closing the last tab starts a fresh blank one. Right-click a tab (or right-click in the editor) and choose **Close all captures** to close every open capture at once.
 - **Select and move** — the pointer tool selects any drawn element as its own layer: click to highlight it, drag to move it, Shift locks the move to one axis.
 - **Draw and annotate** — pen, highlighter, line, arrow, rectangle, ellipse, text and numbered step stamps.
 - **Text options** — 12 fonts and a size from 6 to 300 px. Changing the font or size after typing updates the text already placed.

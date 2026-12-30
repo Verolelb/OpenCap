@@ -545,6 +545,11 @@ window.PAGES.editor = function (root, params) {
         }
         activateTab(Number(el.dataset.tab));
       });
+      el.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        window.opencap.invoke('editor:tabMenu', { tabId: Number(el.dataset.tab), tabCount: tabs.length });
+      });
     });
     const activeEl = bar.querySelector('.ed-tab.active');
     if (activeEl && activeEl.scrollIntoView) activeEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -616,6 +621,16 @@ window.PAGES.editor = function (root, params) {
     applyTool(tool);
     redraw();
     renderTabs();
+  }
+
+  function closeAllTabs() {
+    if (pendingText) hideTextInput(true);
+    tabs = [];
+    activeTabId = null;
+    drawing = null;
+    cropRect = null;
+    clearSelection();
+    createBlankTab();
   }
 
   function closeTab(id) {
@@ -922,7 +937,8 @@ window.PAGES.editor = function (root, params) {
     if (pendingText) hideTextInput(false);
     window.opencap.invoke('editor:contextMenu', {
       canUndo: undoStack.length > 0,
-      canRedo: redoStack.length > 0
+      canRedo: redoStack.length > 0,
+      tabCount: tabs.length
     });
   });
   window.opencap.on('editor:action', (action) => {
@@ -934,6 +950,8 @@ window.PAGES.editor = function (root, params) {
     else if (action === 'redo') redo();
     else if (action === 'fit') { fitZoom(); redraw(); }
     else if (action === 'ocr') runOcr();
+    else if (action === 'closeAll') closeAllTabs();
+    else if (typeof action === 'string' && action.startsWith('closeTab:')) closeTab(Number(action.slice(9)));
   });
 
   /* ---------------- Transforms ---------------- */

@@ -2031,7 +2031,21 @@ function registerIpc() {
       { label: t('Annuler'), enabled: !!opts.canUndo, click: () => send('undo') },
       { label: t('Rétablir'), enabled: !!opts.canRedo, click: () => send('redo') },
       { type: 'separator' },
-      { label: t('Ajuster à la fenêtre'), click: () => send('fit') }
+      { label: t('Ajuster à la fenêtre'), click: () => send('fit') },
+      { type: 'separator' },
+      { label: t('Fermer toutes les captures'), enabled: (opts.tabCount || 0) > 0, click: () => send('closeAll') }
+    ]);
+    menu.popup({ window: win });
+  });
+
+  // Editor tab context menu (right click on a tab)
+  ipcMain.handle('editor:tabMenu', (e, opts = {}) => {
+    const win = BrowserWindow.fromWebContents(e.sender);
+    if (!win) return;
+    const send = (action) => { if (!win.isDestroyed()) win.webContents.send('editor:action', action); };
+    const menu = Menu.buildFromTemplate([
+      { label: t("Fermer l'onglet"), click: () => send(`closeTab:${opts.tabId}`) },
+      { label: t('Fermer toutes les captures'), enabled: (opts.tabCount || 0) > 0, click: () => send('closeAll') }
     ]);
     menu.popup({ window: win });
   });

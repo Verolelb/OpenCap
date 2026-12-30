@@ -2109,6 +2109,17 @@
   Object.assign(ZH, {"Vidéo (+ webcam)":"视频（+ 摄像头）"});
   Object.assign(JA, {"Vidéo (+ webcam)":"動画（+ ウェブカメラ）"});
 
+  Object.assign(EN, {"Fermer toutes les captures":"Close all captures"});
+  Object.assign(DE, {"Fermer toutes les captures":"Alle Aufnahmen schließen"});
+  Object.assign(ES, {"Fermer toutes les captures":"Cerrar todas las capturas"});
+  Object.assign(IT, {"Fermer toutes les captures":"Chiudi tutte le catture"});
+  Object.assign(PT, {"Fermer toutes les captures":"Fechar todas as capturas"});
+  Object.assign(NL, {"Fermer toutes les captures":"Alle opnamen sluiten"});
+  Object.assign(PL, {"Fermer toutes les captures":"Zamknij wszystkie zrzuty"});
+  Object.assign(RU, {"Fermer toutes les captures":"Закрыть все снимки"});
+  Object.assign(ZH, {"Fermer toutes les captures":"关闭所有截图"});
+  Object.assign(JA, {"Fermer toutes les captures":"すべてのキャプチャを閉じる"});
+
   const TRANSLATIONS = { en: EN, de: DE, es: ES, it: IT, pt: PT, nl: NL, pl: PL, ru: RU, zh: ZH, ja: JA };
 
   /* Supported languages in menu order, with native names. French uses the source keys. */
